@@ -1,8 +1,11 @@
 /** Outdoor daily mean of a measured day (R11). */
+import { mean, roundTo } from './math.js';
 import type { IsoDate, LogFn } from './types.js';
 
 /** Share of hours that must have sensor values (R11). */
 export const MIN_HOUR_COVERAGE = 0.8;
+/** Decimals of the temperatures in the plausibility log line. */
+const LOG_DECIMALS = 2;
 
 export interface OutdoorDayInput {
   date: IsoDate;
@@ -28,8 +31,25 @@ export interface OutdoorDayResult {
   source: 'sensor' | 'service' | 'none';
 }
 
+function fromService(referenceC: number | null): OutdoorDayResult {
+  return referenceC === null
+    ? { valueC: null, source: 'none' }
+    : { valueC: referenceC, source: 'service' };
+}
+
 export function outdoorDayMean(input: OutdoorDayInput, log: LogFn): OutdoorDayResult {
-  void input;
-  void log;
-  throw new Error('not implemented');
+  const { sensorHourly, referenceC } = input;
+  if (sensorHourly === null || sensorHourly.length === 0) return fromService(referenceC);
+  if (sensorHourly.length < MIN_HOUR_COVERAGE * input.hoursCounted) return fromService(referenceC);
+  const sensorC = (mean(sensorHourly) ?? 0) + input.offsetC;
+  // Without a service value there is nothing to compare with: the sensor value stays (TC16).
+  if (referenceC !== null && Math.abs(sensorC - referenceC) > input.plausibilityLimitC) {
+    log(
+      `Outdoor sensor mean on ${input.date} is ${roundTo(sensorC, LOG_DECIMALS)} °C, the weather ` +
+        `service has ${roundTo(referenceC, LOG_DECIMALS)} °C; the difference is more than ` +
+        `${roundTo(input.plausibilityLimitC, LOG_DECIMALS)} °C, so the service value is used.`,
+    );
+    return { valueC: referenceC, source: 'service' };
+  }
+  return { valueC: sensorC, source: 'sensor' };
 }

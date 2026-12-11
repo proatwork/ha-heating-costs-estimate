@@ -261,7 +261,7 @@ export interface EntityOption {
 }
 
 export interface EntitiesResponse {
-  /** Temperature sensors (device_class temperature). */
+  /** Temperature sensors: the sensor domain with device_class temperature. */
   sensors: EntityOption[];
   /** climate.* entities. */
   climates: EntityOption[];

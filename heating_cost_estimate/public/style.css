@@ -1,0 +1,516 @@
+/*
+ * Home Assistant's own design tokens, redeclared: an ingress page is a separate document and
+ * inherits none of HA's variables. src/ui/theme.ts overwrites these at run time with the user's
+ * real theme when the host frame is readable, so these values are the fallback, not the target.
+ * Values follow home-assistant/frontend src/resources/theme (dev).
+ */
+:root {
+  color-scheme: light dark;
+  --bg: #fafafa;
+  --surface: #ffffff;
+  --text: #212121;
+  --muted: #727272;
+  --border: rgba(0, 0, 0, 0.12);
+  --primary: #009ac7;
+  --primary-text: #ffffff;
+  --accent: #ff9800;
+  --error: #db4437;
+  --ok: #43a047;
+  /*
+   * HA text fields are filled with a flat tint and underlined, not boxed. Both are mixed from
+   * --text so they follow an adopted theme; fixed values here would clash with it whenever the
+   * Home Assistant theme and the operating system disagree about light and dark.
+   */
+  --input-fill: color-mix(in srgb, var(--text) 5%, transparent);
+  --input-line: color-mix(in srgb, var(--text) 42%, transparent);
+  --chart-line: var(--primary);
+  --chart-bill: var(--accent);
+  --chart-grid: var(--border);
+  --radius: 12px;
+  --radius-md: 8px;
+  --radius-sm: 4px;
+  --gap: 16px;
+  font-family: Roboto, Noto, system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #111111;
+    --surface: #1c1c1c;
+    --text: #e1e1e1;
+    --muted: #9b9b9b;
+    --border: rgba(225, 225, 225, 0.12);
+  }
+  /* HA keeps one accent set across both schemes, so --primary and friends are not redefined. */
+}
+
+* {
+  box-sizing: border-box;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+  background: var(--bg);
+  color: var(--text);
+}
+
+a {
+  color: var(--primary);
+}
+
+/* Shell */
+
+.app-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px var(--gap);
+  padding: 12px var(--gap) 0;
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+}
+
+.app-header h1 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.tabs {
+  display: flex;
+  gap: 4px;
+}
+
+.tab {
+  padding: 10px 16px;
+  border-bottom: 2px solid transparent;
+  color: var(--muted);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.tab:hover {
+  color: var(--text);
+}
+
+.tab[aria-current='page'] {
+  border-bottom-color: var(--primary);
+  color: var(--primary);
+}
+
+main {
+  flex: 1;
+  width: 100%;
+  max-width: 60rem;
+  margin: 0 auto;
+  padding: var(--gap);
+}
+
+.app-footer {
+  padding: 0.75rem var(--gap);
+  border-top: 1px solid var(--border);
+  font-size: 0.85rem;
+  text-align: center;
+  color: var(--muted);
+}
+
+/* Content */
+
+.card {
+  margin-bottom: var(--gap);
+  padding: var(--gap);
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+}
+
+.card h2 {
+  margin: 0 0 12px;
+  font-size: 20px;
+  font-weight: 400;
+  letter-spacing: -0.012em;
+}
+
+.muted {
+  color: var(--muted);
+}
+
+/*
+ * A table too wide for the screen scrolls inside its own card; the page itself never scrolls
+ * sideways. `display: block` is what makes a table an independent scroll container.
+ */
+.card table {
+  display: block;
+  width: 100%;
+  overflow-x: auto;
+  border-collapse: collapse;
+}
+
+table {
+  width: 100%;
+  border-collapse: collapse;
+}
+
+th,
+td {
+  padding: 0.4rem 0.5rem;
+  border-bottom: 1px solid var(--border);
+  text-align: left;
+}
+
+th {
+  font-weight: 500;
+  color: var(--muted);
+}
+
+td.number,
+th.number {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+
+td.actions {
+  text-align: right;
+  white-space: nowrap;
+}
+
+/* Home Assistant's small button size, so a row of actions stays compact. */
+td.actions button {
+  min-height: 32px;
+  padding: 0 12px;
+}
+
+/* Forms */
+
+button,
+.button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 16px;
+  border: 1px solid var(--border);
+  border-radius: 9999px;
+  background: transparent;
+  color: var(--primary);
+  font: inherit;
+  font-weight: 500;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+button:hover:not(:disabled),
+.button:hover {
+  background: color-mix(in srgb, var(--primary) 8%, transparent);
+}
+
+button.primary {
+  border-color: transparent;
+  background: var(--primary);
+  color: var(--primary-text);
+}
+
+button.primary:hover:not(:disabled) {
+  background: color-mix(in srgb, var(--primary) 88%, black);
+}
+
+button + button,
+.button + button,
+button + .button {
+  margin-left: 8px;
+}
+
+input:not([type='checkbox']):not([type='file']),
+select {
+  min-height: 40px;
+  padding: 0 12px;
+  border: none;
+  border-bottom: 1px solid var(--input-line);
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  background: var(--input-fill);
+  color: var(--text);
+  font: inherit;
+}
+
+input:not([type='checkbox']):not([type='file']):focus-visible,
+select:focus-visible {
+  outline: none;
+  border-bottom: 2px solid var(--primary);
+  padding-bottom: 1px;
+}
+
+input[aria-invalid='true'] {
+  border-bottom-color: var(--error);
+}
+
+:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.field label {
+  font-weight: 500;
+}
+
+.field-group {
+  margin: 0 0 0.75rem;
+  padding: 0.5rem 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.field-group legend {
+  padding: 0 0.25rem;
+  font-weight: 500;
+}
+
+.check {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  margin: 0.2rem 0;
+}
+
+.inline {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.5rem 0.75rem;
+}
+
+.inline .field {
+  margin-bottom: 0;
+}
+
+.form-actions {
+  margin-top: 0.75rem;
+}
+
+.errors {
+  margin: 0.5rem 0;
+  padding-left: 1.25rem;
+  color: var(--error);
+}
+
+.errors:empty {
+  display: none;
+}
+
+.field-error {
+  color: var(--error);
+  font-size: 0.9rem;
+}
+
+.field-error p {
+  margin: 0;
+}
+
+.status {
+  margin: 0.5rem 0;
+  color: var(--ok);
+}
+
+.status:empty {
+  display: none;
+}
+
+.errors-intro {
+  margin: 0.5rem 0 0;
+  color: var(--error);
+}
+
+.errors-intro:empty {
+  display: none;
+}
+
+.bill-form {
+  margin-bottom: var(--gap);
+  padding: 0.75rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+.bill-form h3 {
+  margin: 0 0 0.5rem;
+  font-size: 1rem;
+  font-weight: 500;
+}
+
+/* Back-test */
+
+.view-heading {
+  margin: 0 0 0.5rem;
+  font-size: 1.2rem;
+  font-weight: 500;
+}
+
+.mark {
+  margin-left: 0.5rem;
+  padding: 0.1rem 0.5rem;
+  border: 1px solid var(--chart-bill);
+  border-radius: var(--radius-md);
+  color: var(--chart-bill);
+  font-size: 0.8rem;
+  vertical-align: middle;
+}
+
+.ranges {
+  margin: 0 0 0.75rem;
+  padding-left: 1.25rem;
+}
+
+.chart-figure {
+  margin: 0 0 var(--gap);
+}
+
+.chart {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.chart-grid {
+  stroke: var(--chart-grid);
+  stroke-width: 1;
+}
+
+.chart-tick {
+  fill: var(--muted);
+  font-size: 12px;
+  dominant-baseline: middle;
+}
+
+.chart-line {
+  fill: none;
+  stroke: var(--chart-line);
+  stroke-width: 2;
+}
+
+.chart-point {
+  fill: var(--chart-line);
+}
+
+.chart-bill {
+  stroke: var(--chart-bill);
+  stroke-width: 2;
+  stroke-dasharray: 6 4;
+}
+
+.legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1.25rem;
+  margin: 0.5rem 0 0;
+  padding: 0;
+  list-style: none;
+  font-size: 0.9rem;
+}
+
+.legend li {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.swatch-line,
+.swatch-bill {
+  display: inline-block;
+  width: 1.5rem;
+  height: 0;
+  border-top: 3px solid var(--chart-line);
+}
+
+.swatch-bill {
+  border-top: 3px dashed var(--chart-bill);
+}
+
+button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}
+
+/* Entity pickers: the chosen entities as rows above the "add" dropdown. */
+.picked {
+  display: flex;
+  flex-direction: column;
+  gap: 0.25rem;
+  margin-bottom: 0.5rem;
+}
+
+.picked-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+  padding: 0.25rem 0.5rem;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+}
+
+/* Entity IDs are one long word; let them wrap instead of widening the field group. */
+.picked-row span {
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.picked-row button {
+  flex: none;
+}
+
+/*
+ * A <fieldset> defaults to min-inline-size: min-content, and the min-content width of the "add"
+ * dropdown is its longest entity ID, so without this the field group grows past the card and the
+ * page scrolls sideways.
+ */
+.field-group {
+  min-inline-size: 0;
+}
+
+.picked-add {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.picked-add select {
+  flex: 1;
+  min-width: 0;
+}
+
+.picked .muted {
+  margin: 0;
+}
+
+/* One line under a label or heading saying what the field or section does. */
+.field-help,
+.section-help {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.85rem;
+  line-height: 1.45;
+}
+
+.section-help {
+  margin: -0.25rem 0 0.9rem;
+  max-width: 70ch;
+}
+
+.field-help {
+  margin-bottom: 0.1rem;
+  max-width: 70ch;
+}
+
+.field-group > .field-help {
+  margin-bottom: 0.5rem;
+}

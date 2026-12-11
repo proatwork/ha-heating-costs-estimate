@@ -308,24 +308,24 @@ Run every command in `heating_cost_estimate/`.
 - [x] **T2** (R20, R21, R22) [test-first] Write TC1–TC6 as tests in `test/model.test.ts` and watch them fail. Verify: `npm test -- model` fails on missing code, not on test errors.
 - [x] **T3** (R6, R17, R18) [test-first] Write TC7–TC11 as tests in `test/cycle.test.ts` and watch them fail. Verify: `npm test -- cycle`
 - [x] **T4** (R11) [test-first] Write TC12–TC16 as tests in `test/outdoor.test.ts` and watch them fail. Verify: `npm test -- outdoor`
-- [ ] **T5** (R5, R7, R8, R9, R33, R34, R38) [L1] `dates.ts`, `units.ts`, `prices.ts`, `bills.ts`, `csv.ts`, with tests for AC9, AC10, AC11, AC42–AC45, and a units test for absolute values and differences (AC49). Verify: `npm test -- dates units prices bills csv`
-- [ ] **T6** (R6, R17, R18) [L1] `cycle.ts`. Verify: `npm test -- cycle` (TC7–TC11 pass)
-- [ ] **T7** (R11, R12, R13, R14, R15, R16) [L1] `outdoor.ts`, `indoor.ts`, `normals.ts`, `hdd.ts`, with tests for AC15, AC15b, AC16, AC17, AC18, AC19, AC20, AC20b. Verify: `npm test -- outdoor indoor normals hdd` (TC12–TC16 pass)
-- [ ] **T8** (R19, R20, R21, R22, R23, R24, R25, R27, R28, R38) [L1] `model.ts` and `estimate.ts`, with tests for AC25, AC29–AC33, AC35–AC37 and the AC49 cost equality and ±1 °F step. Verify: `npm test -- model estimate` (TC1–TC6 pass)
-- [ ] **T9** (R36, R37) [L1] `backtest.ts`, with tests for AC46 and the AC47/AC48 numbers (+9.1%, +4.5%, +0.5%, `last_bill_error_pct` 0.5, estimated mark, both ranges). Verify: `npm test -- backtest`
-- [ ] **T10** (R10, R35) [L1] `store.ts`, with tests: reload after restart keeps every item of AC12; schema version kept; a write cut in half leaves the old file valid; targets older than 90 days pruned (AC16b). Verify: `npm test -- store`
-- [ ] **T11** (R3, R11, R12, R13, R35, R38) [L1] `ha.ts`, tested against a fake WebSocket server: location rounded to 44.43, 26.10 and currency RON (AC4); statistics, with history fallback for entities without statistics; yesterday's mean thermostat target recorded once a day. Verify: `npm test -- ha`
-- [ ] **T12** (R3, R4, R14, R15, R27) [L1] `openmeteo.ts`, tested with a fake `fetch`: rounded coordinates in every URL (AC4), no key (AC5), archive end clamped, `past_days` fill, cache reused after a failure (AC36), forecast failure reported (AC35). Verify: `npm test -- openmeteo`
-- [ ] **T13** (R5, R8, R17, R25, R29, R30, R32) [L1] `mqtt.ts` and `rest-publisher.ts`, tested with fakes: discovery payload with one device and unique IDs (AC38 data side); add-bill command (AC7); invalid command changes nothing and logs the reason (AC41); binary sensor removed when the limit is removed (AC33); one log line when no broker (AC39 log side); REST republish after a reconnect. Verify: `npm test -- mqtt publisher`
-- [ ] **T14** (R2, R5, R6, R8, R17, R26, R31, R33, R34) [L1] `server.ts`, `scheduler.ts`, `main.ts`, with route tests for AC6, AC8, AC8b, AC9, a 403 for any address other than 172.30.32.2, settings change applied (AC2), and a fake-clock scheduler test for AC34. Verify: `npm test && npm run typecheck`
-- [ ] **T15** (R39, R43) [L2] `public/index.html`, `public/style.css`, `src/ui/strings.ts`, `src/ui/app.ts`, `src/ui/api-client.ts`: page shell, view router, relative URLs, error-code messages, and the footer "Weather data by Open-Meteo.com" linked to https://open-meteo.com/ on every view. Verify: `npm run build && npm run check:strings`
-- [ ] **T16** (R2, R38) [L2] `views/settings.ts`: every R2 field, entity pickers filled from the API, schedule block editor, temperature labels in the HA unit. Verify: `npm run build && npm run check:strings`
-- [ ] **T17** (R5, R6, R7, R8, R17, R33, R34) [L2] `views/bills.ts`: bill list with add, edit and delete, prefilled dates, error messages, price changes, override, CSV import with the failed-line list, CSV export. Verify: `npm run build && npm run check:strings`
-- [ ] **T18** (R37) [L2] `views/backtest.ts`, `chart.ts`: SVG chart with the flat bill line, the table and the estimated mark. Verify: `npm run build && npm run check:strings`
-- [ ] **T19** (R1, R2, R29, R30, R31, R39, R40) [L3] `/repository.yaml`, `config.yaml` (no `image:` key yet), `Dockerfile`, `translations/en.yaml`. Verify: `npm run format:check`, and the config.yaml keys match the list in Files.
-- [ ] **T20** (R1, R41, R42, R43) [L3] `/LICENSE`, `/README.md`, `README.md`, `DOCS.md` (every R42 item, Open-Meteo, CC BY 4.0, the non-commercial terms, MQTT commands and CSV format from `api.ts`), `CHANGELOG.md`. Verify: `npm run format:check`, and each R42 and R43 item is present (AC52, AC53, AC54 doc part).
+- [x] **T5** (R5, R7, R8, R9, R33, R34, R38) [L1] `dates.ts`, `units.ts`, `prices.ts`, `bills.ts`, `csv.ts`, with tests for AC9, AC10, AC11, AC42–AC45, and a units test for absolute values and differences (AC49). Verify: `npm test -- dates units prices bills csv`
+- [x] **T6** (R6, R17, R18) [L1] `cycle.ts`. Verify: `npm test -- cycle` (TC7–TC11 pass)
+- [x] **T7** (R11, R12, R13, R14, R15, R16) [L1] `outdoor.ts`, `indoor.ts`, `normals.ts`, `hdd.ts`, with tests for AC15, AC15b, AC16, AC17, AC18, AC19, AC20, AC20b. Verify: `npm test -- outdoor indoor normals hdd` (TC12–TC16 pass)
+- [x] **T8** (R19, R20, R21, R22, R23, R24, R25, R27, R28, R38) [L1] `model.ts` and `estimate.ts`, with tests for AC25, AC29–AC33, AC35–AC37 and the AC49 cost equality and ±1 °F step. Verify: `npm test -- model estimate` (TC1–TC6 pass)
+- [x] **T9** (R36, R37) [L1] `backtest.ts`, with tests for AC46 and the AC47/AC48 numbers (+9.1%, +4.5%, +0.5%, `last_bill_error_pct` 0.5, estimated mark, both ranges). Verify: `npm test -- backtest`
+- [x] **T10** (R10, R35) [L1] `store.ts`, with tests: reload after restart keeps every item of AC12; schema version kept; a write cut in half leaves the old file valid; targets older than 90 days pruned (AC16b). Verify: `npm test -- store`
+- [x] **T11** (R3, R11, R12, R13, R35, R38) [L1] `ha.ts`, tested against a fake WebSocket server: location rounded to 44.43, 26.10 and currency RON (AC4); statistics, with history fallback for entities without statistics; yesterday's mean thermostat target recorded once a day. Verify: `npm test -- ha`
+- [x] **T12** (R3, R4, R14, R15, R27) [L1] `openmeteo.ts`, tested with a fake `fetch`: rounded coordinates in every URL (AC4), no key (AC5), archive end clamped, `past_days` fill, cache reused after a failure (AC36), forecast failure reported (AC35). Verify: `npm test -- openmeteo`
+- [x] **T13** (R5, R8, R17, R25, R29, R30, R32) [L1] `mqtt.ts` and `rest-publisher.ts`, tested with fakes: discovery payload with one device and unique IDs (AC38 data side); add-bill command (AC7); invalid command changes nothing and logs the reason (AC41); binary sensor removed when the limit is removed (AC33); one log line when no broker (AC39 log side); REST republish after a reconnect. Verify: `npm test -- mqtt publisher`
+- [x] **T14** (R2, R5, R6, R8, R17, R26, R31, R33, R34) [L1] `server.ts`, `scheduler.ts`, `main.ts`, with route tests for AC6, AC8, AC8b, AC9, a 403 for any address other than 172.30.32.2, settings change applied (AC2), and a fake-clock scheduler test for AC34. Verify: `npm test && npm run typecheck`
+- [x] **T15** (R39, R43) [L2] `public/index.html`, `public/style.css`, `src/ui/strings.ts`, `src/ui/app.ts`, `src/ui/api-client.ts`: page shell, view router, relative URLs, error-code messages, and the footer "Weather data by Open-Meteo.com" linked to https://open-meteo.com/ on every view. Verify: `npm run build && npm run check:strings`
+- [x] **T16** (R2, R38) [L2] `views/settings.ts`: every R2 field, entity pickers filled from the API, schedule block editor, temperature labels in the HA unit. Verify: `npm run build && npm run check:strings`
+- [x] **T17** (R5, R6, R7, R8, R17, R33, R34) [L2] `views/bills.ts`: bill list with add, edit and delete, prefilled dates, error messages, price changes, override, CSV import with the failed-line list, CSV export. Verify: `npm run build && npm run check:strings`
+- [x] **T18** (R37) [L2] `views/backtest.ts`, `chart.ts`: SVG chart with the flat bill line, the table and the estimated mark. Verify: `npm run build && npm run check:strings`
+- [x] **T19** (R1, R2, R29, R30, R31, R39, R40) [L3] `/repository.yaml`, `config.yaml` (no `image:` key yet), `Dockerfile`, `translations/en.yaml`. Verify: `npm run format:check`, and the config.yaml keys match the list in Files.
+- [x] **T20** (R1, R41, R42, R43) [L3] `/LICENSE`, `/README.md`, `README.md`, `DOCS.md` (every R42 item, Open-Meteo, CC BY 4.0, the non-commercial terms, MQTT commands and CSV format from `api.ts`), `CHANGELOG.md`. Verify: `npm run format:check`, and each R42 and R43 item is present (AC52, AC53, AC54 doc part).
 - [ ] **T21** (R40) [L3] [ask first] `/.github/workflows/build.yaml` for aarch64 and amd64 images in GHCR, and the `image:` key in `config.yaml`. Needs a git repository, a GitHub repository and a push. Verify: the workflow run on GitHub builds both images (AC51 build part).
-- [ ] **T22** (R39, R40) Integrate after the lanes: `npm run format:check && npm run typecheck && npm test && npm run build && npm run check:strings`, then `docker buildx build --platform linux/arm64,linux/amd64 .` (AC50; AC51 build part).
+- [x] **T22** (R39, R40) Integrate after the lanes: `npm run format:check && npm run typecheck && npm test && npm run build && npm run check:strings`, then `docker buildx build --platform linux/arm64,linux/amd64 .` (AC50; AC51 build part).
 - [ ] **T23** (R1, R2, R10, R26, R29, R31, R38, R43) [ask first] Install on your HA as a local add-on and check by hand: AC1, AC2, AC3, AC6, AC8, AC8b, AC12 (HA restart and add-on update), AC34, AC38, AC40, AC47 and AC48 on the page, AC49 labels, AC54. AC39, AC39b and AC51 (second architecture) stay unverified unless you provide a test VM.
 
 ## Log
@@ -339,3 +339,70 @@ Run every command in `heating_cost_estimate/`.
 - T3 red: `npm test -- cycle` → 5 failing
 - T4 red: `npm test -- outdoor` → 5 failing
 - Frozen tests: heating_cost_estimate/test/model.test.ts, heating_cost_estimate/test/cycle.test.ts, heating_cost_estimate/test/outdoor.test.ts
+- Lane L1 worktree: /Users/proatwork/htdocs/proatwork/ai-dev/ha-estimate-plugin-paw-heating-cost-estimate-L1 (branch paw/heating-cost-estimate-L1)
+- Lane L2 worktree: /Users/proatwork/htdocs/proatwork/ai-dev/ha-estimate-plugin-paw-heating-cost-estimate-L2 (branch paw/heating-cost-estimate-L2)
+- L3: T21 skipped by you (no GitHub repository yet), so L3 is not parallel; I build T19 and T20 in this checkout while L1 and L2 run (no shared files).
+- T19: no `map: [data]` in `config.yaml`: the Supervisor always mounts `/data` for an add-on, and `map` is only for other folders. Added `init: false` because the base image brings its own init (s6-overlay).
+- T19: no `translations/en.yaml`: the Configuration tab has no options, so there is nothing to translate.
+- T20: `LICENSE` names "The heating-cost-estimate contributors" as copyright holder (no personal name). `repository.yaml` has no `url` until the GitHub repository exists (T21).
+- L2: added UI helpers not in Files: `src/ui/dom.ts` (element builders), `forms.ts` (field errors, inputs), `format.ts` (amounts, percents), `view.ts` (view types, avoids an import cycle).
+- L2: forms use `novalidate`, so browser validation text never shows (R39); the client checks only `required` and `invalid_number`, the server does the rest. Deletes ask with `confirm()`. Multi-entity pickers are a removable-row list plus an "add" dropdown of the entities not yet chosen.
+- L2: smoke-tested the built UI in a browser against a mock API under an ingress-style prefix (not a project check).
+- Lane L2 removed: /Users/proatwork/htdocs/proatwork/ai-dev/ha-estimate-plugin-paw-heating-cost-estimate-L2
+- L1: added files not in Files: `core/math.ts` (mean, rounding, inclusive percentile), `core/validate.ts`, `core/settings.ts` (settings body checks), `io/actions.ts` (one command layer for HTTP and MQTT, each change inside one store update, so concurrent requests lose nothing), `io/calculate.ts` (one run: gather, estimate, project, publish), `io/http-status.ts`, `test/fakes/*`.
+- L1: env vars `DATA_DIR` (default `/data`) and `PORT` (default 8099) for local runs and tests. Fake HA WebSocket server works at socket level (a real `ws` server would be a new dependency).
+- L1: judgment calls: `no_bills` before `not_configured`; `awaiting_bill` wins over `degraded` (reason kept); a measured day with no outdoor value uses its normal (degraded) when the archive answered before, else `no_outdoor_data`; a bill with 0 HDD in the share model puts all of it in the base (k = 0); a CSV import clears the override like a new bill; an override before the cycle start is rejected (`out_of_range`); a malformed JSON body gives `required` codes; a non-boolean `estimated` gives `invalid_number`; one projection per day (the last run of the day wins).
+- L1: scheduler runs on start, checks every 15 min, does the daily run when the local date changes or the last run is 23 h old, and recalculates 5 s after the last change. MQTT counts as available only when the broker accepts the connection within 15 s.
+- Lane L1 removed: /Users/proatwork/htdocs/proatwork/ai-dev/ha-estimate-plugin-paw-heating-cost-estimate-L1
+- Review (7 reviewers): fixed: CSV amount → Infinity; dates bounded to 1940–2100; Dockerfile `CMD` did not pass `SUPERVISOR_TOKEN` under s6 (seen in a container run; now `with-contenv`); one failed HA read aborted the run; unbounded history requests (now per bill and cycle, in parts of ≤ 31 days); forecast gaps reported as `archive_unavailable`; partial years in mild/cold; archive not refetched for newly needed years; no retry backoff for Open-Meteo; forecast fills marked a year complete; HA calls before `auth_ok`; statistics now requested in °C; one failed re-subscription skipped the others; store fsync, corrupt-file and newer-schema handling, temp-file cleanup; web page waited for HA and MQTT before listening; no timeouts on Supervisor requests; failed runs not retried and debounce without a maximum; REST republish without retry; 413 lost; Content-Type not checked; MQTT templates on unavailable; states not shown with 2 decimals; UI treated a non-JSON 200 as success; "Add block" after 24:00; four DOCS.md inaccuracies.
+- Review: skipped: DST at local midnight (America/Santiago and similar; marginal effect on the 80% rule); quoted CSV cells (R33 does not require them).
+- Review fix: the fixer bounded thermostat reads to 90 days; I removed that bound, because R35 and AC16b use the HA recorder for older days. Reads stay in parts of ≤ 31 days and skip days the record covers.
+- T22: a multi-platform `docker buildx` build needs a `docker-container` builder; to avoid creating one, each platform was built on its own with `--load`.
+
+- After install: the Settings label "Setpoint schedule" was unclear (your feedback). The web page now says "Indoor temperature you heat to (setpoint)", with help text on what it is, when the estimate uses it, and a night-setback example; DOCS.md matches.
+
+- Back-test on your 12 real bills (2025-11 – 2026-11) with HA sensor data: mean error on heating bills 15.5% (outdoor + indoor sensor, H 13 °C). The outdoor sensor reads 2.0 °C above Open-Meteo, so forecast and normal days come out about 2 °C too cold (day-7 projection +8.6% on the Oct–Nov bill). Bias correction of forecast and normals: you deferred it ("Not now"); it stays out of scope.
+
+## Verification
+Commands run in `heating_cost_estimate/`: `npm run format:check` (pass), `npm run typecheck` (pass), `npm test` (191 passed), `npm run build` (pass), `npm run check:strings` (ok), `docker buildx build --platform linux/<arm64|amd64> --load .` (both pass), `docker run -e SUPERVISOR_TOKEN=… <image>` (both: "Web page listening on port 8099", token received, HA reconnect loop as expected without HA).
+
+- AC1 (R1): not verified, needs the install on HA (T23).
+- AC2 (R2): `test/server.test.ts` settings change applied, `test/scheduler.test.ts` recalculation within 1 minute: pass. On HA: T23.
+- AC3 (R2): `test/estimate.test.ts` estimate with only a schedule: pass. Install with empty optional fields: T23.
+- AC4 (R3): `test/ha.test.ts` (44.43, 26.10, currency RON), `test/openmeteo.test.ts` (rounded coordinates in every URL): pass.
+- AC5 (R4): `test/openmeteo.test.ts` no key in any URL: pass. Settings view has no service field (UI review).
+- AC6 (R5): `test/bills.test.ts`, `test/server.test.ts` add, edit, delete, estimated = no: pass.
+- AC7 (R5): `test/mqtt.test.ts` add_bill with estimated yes: pass.
+- AC8 (R6): `test/server.test.ts` prefill 1–31 Dec: pass.
+- AC8b (R6, R17): `test/cycle.test.ts` TC9 and `test/server.test.ts` prefill with override: pass.
+- AC9 (R7): `test/bills.test.ts`, `test/server.test.ts` each rejection code, 5–31 Dec accepted: pass.
+- AC10 (R8, R9): `test/prices.test.ts` 1,050.00: pass.
+- AC11 (R9): `test/prices.test.ts` 1,210.00: pass.
+- AC12 (R10): `test/store.test.ts` reload keeps bills, price change, override, record, projections: pass. HA restart and add-on update: T23.
+- AC42–AC45 (R33, R34): `test/csv.test.ts` import of 3 rows, failed lines 3 and 4 listed, rows overlapping each other, export → import round trip: pass.
+- AC13, AC14, AC14b, AC14c (R11): frozen `test/outdoor.test.ts` TC12–TC15: pass.
+- AC15, AC15b, AC16 (R12, R13): `test/indoor.test.ts` 20.5, 19.15 / 19.0, 20.67: pass.
+- AC16b (R35): `test/store.test.ts` 90-day pruning, `test/calculate.test.ts` older days read from the HA recorder: pass.
+- AC17 (R14): `test/estimate.test.ts` "AC17": pass.
+- AC18, AC19, AC20 (R15, R16): `test/normals.test.ts` 2.0, 29 Feb, ±3.6: pass.
+- AC20b (HDD): `test/hdd.test.ts` 0 and 4.1: pass.
+- AC21–AC24 (R17, R18): frozen `test/cycle.test.ts` TC7–TC11, `test/estimate.test.ts` awaiting_bill: pass.
+- AC25 (R19): `test/estimate.test.ts` no_bills: pass.
+- AC26, AC26b, AC27, AC27b, AC28, AC28b (R20, R21, R22): frozen `test/model.test.ts` TC1–TC6, `test/estimate.test.ts` 2,308.82: pass.
+- AC29 (R23): `test/estimate.test.ts`, `test/mqtt.test.ts` (unit, display precision 2), `test/rest-publisher.test.ts` (2100.50): pass. On HA: T23.
+- AC30, AC31, AC32 (R16, R23, R24): `test/estimate.test.ts`: pass.
+- AC33 (R25): `test/estimate.test.ts`, `test/mqtt.test.ts`, `test/rest-publisher.test.ts` on / off / removed: pass.
+- AC34 (R26): `test/scheduler.test.ts` (fake clock: change → run within 1 minute, daily run, retry): pass.
+- AC35, AC36, AC37 (R27, R28): `test/estimate.test.ts`, `test/openmeteo.test.ts`: pass.
+- AC38 (R29): `test/mqtt.test.ts` one device, unique IDs: pass. Rename and history on HA: T23.
+- AC39 (R29, R30): `test/mqtt.test.ts` one log line without a broker, `test/rest-publisher.test.ts` republish after restart: pass. On an HA without a broker: not verified (needs a test VM).
+- AC39b (R30): not verified (needs an HA without a broker, then one with).
+- AC40 (R31): `test/server.test.ts` 403 for any address but 172.30.32.2: pass. Ingress and login on HA: T23.
+- AC41 (R32): `test/mqtt.test.ts` overlap logged, nothing changed: pass.
+- AC46, AC47, AC48 (R36, R37): `test/backtest.test.ts` one projection per day, +9.1 / +4.5 / +0.5, 0.5, estimated mark, both ranges: pass. Page view: L2 smoke test with a mock API; on HA: T23.
+- AC49 (R38): `test/units.test.ts`, `test/estimate.test.ts` (same cost at 69.8 °F, ±1 °F step): pass. Labels 3.6 °F / 59 °F: L2 smoke test; on HA: T23.
+- AC50 (R39): `npm run check:strings`: ok.
+- AC51 (R40): both images build and start (see above). Install on aarch64 and amd64 HA OS: not verified.
+- AC52 (R41): `LICENSE` at the repository root, MIT text: looked, pass.
+- AC53 (R42): `DOCS.md` has every R42 item (packaging reviewer and I checked): pass.
+- AC54 (R43): footer text and link in `src/ui/strings.ts`, shown by the shell on every view (UI reviewer; L2 smoke test); `DOCS.md` names Open-Meteo, CC BY 4.0 and the non-commercial terms: pass. On HA: T23.
