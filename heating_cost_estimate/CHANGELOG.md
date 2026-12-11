@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.3.0
+
+- An estimated bill can now hold the **actual amount**, once you know what the period really cost. The cost model then learns from that bill at the actual amount, and the back-test compares with it. The billed amount stays as it was.
+- On the Bills tab, hover over or tap a bill's amount to see what the add-on estimated for that cycle and how far off it was.
+- The CSV file has a fifth column, `actual_amount`. Files in the old four-column format still import.
+- MQTT `add_bill` and `edit_bill` accept `actualAmount`.
+
 ## 0.2.0
 
 - Indoor sensors and thermostats are chosen from a dropdown that lists what you have not picked yet, instead of a long checkbox list. The entities you chose show as rows you can remove.

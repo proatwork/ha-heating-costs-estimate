@@ -1,5 +1,5 @@
 name: Heating cost estimate
-version: '0.2.0'
+version: '0.3.0'
 slug: heating_cost_estimate
 description: Estimates the heating cost of the current billing cycle from your bills and the weather.
 arch:

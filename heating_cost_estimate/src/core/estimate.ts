@@ -9,7 +9,7 @@ import type {
   UnavailableReason,
 } from '../shared/api.js';
 import { oneDegreeC } from '../shared/units.js';
-import { latestBill } from './bills.js';
+import { hasRealAmount, latestBill, realAmount } from './bills.js';
 import { currentCycle, daySource, type Cycle } from './cycle.js';
 import {
   daysInclusive,
@@ -234,8 +234,9 @@ export function computeEstimate(input: EstimateInput, log: LogFn): EstimateResul
         end: bill.end,
         days: daysInclusive(bill.start, bill.end),
         hdd: billHdd,
-        amount: amountAtCurrentPrice(bill, input.priceChanges),
-        estimated: bill.estimated,
+        // An estimated bill with an actual amount counts as real (R20).
+        amount: amountAtCurrentPrice({ ...bill, amount: realAmount(bill) }, input.priceChanges),
+        estimated: !hasRealAmount(bill),
       };
     });
     const model = buildModel(modelBills, settings.nonHeatingSharePct);

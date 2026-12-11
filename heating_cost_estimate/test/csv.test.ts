@@ -8,6 +8,7 @@ const NOV: Bill = {
   end: '2026-11-30',
   amount: 1388,
   estimated: false,
+  actualAmount: null,
 };
 const empty: BillState = { bills: [], override: null };
 
@@ -109,21 +110,61 @@ describe('CSV import (R33)', () => {
   });
 });
 
+describe('CSV actual amount (R33, R44)', () => {
+  it('AC57: imports the actual_amount column, and files without it', () => {
+    const current = importBillsCsv(
+      empty,
+      'start,end,amount,estimated,actual_amount\n2026-09-01,2026-09-30,400.5,yes,455.25\n2026-10-01,2026-10-31,500,no,\n',
+    );
+    expect(current.ok && current.state.bills.map((b) => [b.id, b.actualAmount])).toEqual([
+      ['2026-09-01', 455.25],
+      ['2026-10-01', null],
+    ]);
+    const old = importBillsCsv(
+      empty,
+      'start,end,amount,estimated\n2026-09-01,2026-09-30,400.5,yes\n',
+    );
+    expect(old.ok && old.state.bills[0]?.actualAmount).toBeNull();
+  });
+
+  it('AC58: lists a bad actual amount and an actual amount on a real bill', () => {
+    const result = importBillsCsv(
+      empty,
+      'start,end,amount,estimated,actual_amount\n2026-09-01,2026-09-30,400,yes,lots\n2026-10-01,2026-10-31,500,no,520\n',
+    );
+    expect(result).toEqual({
+      ok: false,
+      errors: [
+        { code: 'invalid_number', field: 'actualAmount', line: 2 },
+        { code: 'actual_needs_estimated', field: 'actualAmount', line: 3 },
+      ],
+    });
+  });
+});
+
 describe('CSV export (R34)', () => {
   it('AC45: export then import into a new install gives the same bills', () => {
     const bills: Bill[] = [
       NOV,
-      { id: '2026-09-01', start: '2026-09-01', end: '2026-09-30', amount: 400.5, estimated: true },
+      {
+        id: '2026-09-01',
+        start: '2026-09-01',
+        end: '2026-09-30',
+        amount: 400.5,
+        estimated: true,
+        actualAmount: 455.25,
+      },
       {
         id: '2026-10-01',
         start: '2026-10-01',
         end: '2026-10-31',
         amount: 0.1 + 0.2,
         estimated: false,
+        actualAmount: null,
       },
     ];
     const csv = exportBillsCsv(bills);
-    expect(csv.split('\n')[0]).toBe('start,end,amount,estimated');
+    expect(csv.split('\n')[0]).toBe('start,end,amount,estimated,actual_amount');
     const result = importBillsCsv(empty, csv);
     expect(result.ok && result.state.bills).toEqual([bills[1], bills[2], bills[0]]);
   });

@@ -21,8 +21,9 @@ const ERROR_MESSAGES: Record<ErrorCode, string> = {
   schedule_invalid: 'the blocks must cover 24 h (00:00 to 24:00) without overlap',
   unknown_entity: 'Home Assistant does not know this entity',
   csv_bad_header: `the first line must be "${CSV_HEADER}"`,
-  csv_wrong_columns: 'the line must have 4 columns',
+  csv_wrong_columns: 'the line must have as many columns as the header line',
   csv_bad_flag: `"estimated" must be "${CSV_YES}" or "${CSV_NO}"`,
+  actual_needs_estimated: 'an actual amount is only for a bill marked estimated',
 };
 
 /** Labels of request-body fields, used when an error names a field. */
@@ -31,6 +32,7 @@ const FIELD_LABELS: Record<string, string> = {
   end: 'End',
   amount: 'Amount',
   estimated: 'Estimated',
+  actualAmount: 'Actual amount',
   date: 'Date',
   percent: 'Change',
 };
@@ -131,6 +133,15 @@ export const STRINGS = {
     amount: (currency: string) => `Amount (${currency})`,
     estimated: 'Estimated',
     estimatedHelp: 'Estimated: the supplier issued the bill without a meter reading.',
+    actual: (currency: string) => `Actual (${currency})`,
+    actualAmount: (currency: string) => `Actual amount (${currency}, optional)`,
+    actualHelp:
+      'For an estimated bill, once you know what the period really cost (for example from your own meter reading). The estimate then learns from this amount instead of the estimated one. Leave it empty while you do not know it.',
+    noActual: '–',
+    /** Shown on a bill with a real amount: the add-on's last projection for that cycle. */
+    estimateHint: (amount: string, date: string, error: string) =>
+      `Add-on estimate: ${amount} on ${date} (${error})`,
+    estimateHintToggle: 'Show what the add-on estimated for this bill',
     yes: 'yes',
     no: 'no',
     actions: 'Actions',
@@ -163,7 +174,7 @@ export const STRINGS = {
     cycleStartDaySave: 'Save start day',
     cycleStartDaySaved: 'Start day saved.',
     csvHeading: 'Import and export (CSV)',
-    csvFormat: `Format: a header line "${CSV_HEADER}", then one bill per line, dates YYYY-MM-DD, "." as decimal separator, estimated "${CSV_YES}" or "${CSV_NO}".`,
+    csvFormat: `Format: a header line "${CSV_HEADER}", then one bill per line, dates YYYY-MM-DD, "." as decimal separator, estimated "${CSV_YES}" or "${CSV_NO}", actual_amount empty or a number (only on an estimated bill). Files without the actual_amount column import too.`,
     csvFile: 'CSV file',
     csvImport: 'Import',
     csvNoFile: 'Select a CSV file first.',
@@ -180,12 +191,14 @@ export const STRINGS = {
     billHeading: (range: string) => `Bill ${range}`,
     estimatedMark: 'estimated',
     billAmount: (amount: string) => `Bill amount: ${amount}`,
+    actualAmount: (amount: string) => `Actual amount: ${amount}`,
     billDates: (range: string) => `Bill dates: ${range}`,
     projectionDates: (range: string) => `Projection cycle: ${range}`,
     noProjections: 'No projections are stored for this cycle.',
     chartLabel: (range: string) => `Daily projections for ${range} and the bill amount`,
     legendProjection: 'Projected cost',
     legendBill: 'Bill amount',
+    legendActual: 'Actual amount',
     pointTitle: (date: string, amount: string) => `${date}: ${amount}`,
     rowLabels: {
       day7: 'Day 7',

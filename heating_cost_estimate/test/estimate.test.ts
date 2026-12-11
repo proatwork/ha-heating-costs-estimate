@@ -16,6 +16,7 @@ const NOV_BILL: Bill = {
   end: '2026-11-30',
   amount: 1388,
   estimated: false,
+  actualAmount: null,
 };
 const WINDOW = Array.from({ length: 10 }, (_, i) => 2016 + i);
 
@@ -129,6 +130,17 @@ describe('estimate (R23, R24)', () => {
     expect(available({ ...ac26(), lastBillErrorPct: 0.5 }).attributes.last_bill_error_pct).toBe(
       0.5,
     );
+  });
+
+  it('AC60 (R20, R44): an estimated bill with an actual amount counts as real, at that amount', () => {
+    const estimated = available({ ...ac26(), bills: [{ ...NOV_BILL, estimated: true }] });
+    expect(estimated.attributes.model).toBe('share_estimated');
+    const corrected = available({
+      ...ac26(),
+      bills: [{ ...NOV_BILL, amount: 1000, estimated: true, actualAmount: 1388 }],
+    });
+    expect(corrected.attributes.model).toBe('share');
+    expect(corrected.central).toBe(2308.82);
   });
 
   it('R9: bills are converted to the current price before the model', () => {

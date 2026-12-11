@@ -1,6 +1,6 @@
 {
   "name": "heating-cost-estimate",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Home Assistant add-on that estimates the heating cost of the current billing cycle.",
   "private": true,
   "type": "module",

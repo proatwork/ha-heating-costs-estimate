@@ -249,7 +249,14 @@ describe('MQTT commands (R5, R32)', () => {
     );
     await drain();
     expect(store.data.bills).toEqual([
-      { id: '2026-11-01', start: '2026-11-01', end: '2026-11-30', amount: 1388, estimated: true },
+      {
+        id: '2026-11-01',
+        start: '2026-11-01',
+        end: '2026-11-30',
+        amount: 1388,
+        estimated: true,
+        actualAmount: null,
+      },
     ]);
     expect(onChange).toHaveBeenCalledTimes(1);
   });

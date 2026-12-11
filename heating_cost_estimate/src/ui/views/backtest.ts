@@ -1,5 +1,5 @@
 /** Back-test view (R37): per bill, a chart of the daily projections and the error table. */
-import type { BacktestView } from '../../shared/api.js';
+import { realAmount, type BacktestView } from '../../shared/api.js';
 import { api } from '../api-client.js';
 import { lineChart } from '../chart.js';
 import { h } from '../dom.js';
@@ -47,10 +47,10 @@ function errorTable(view: BacktestView, currency: string): HTMLTableElement {
   ]);
 }
 
-function legend(): HTMLElement {
+function legend(hasActual: boolean): HTMLElement {
   return h('ul', { class: 'legend' }, [
     h('li', {}, [h('span', { class: 'swatch-line' }), T.legendProjection]),
-    h('li', {}, [h('span', { class: 'swatch-bill' }), T.legendBill]),
+    h('li', {}, [h('span', { class: 'swatch-bill' }), hasActual ? T.legendActual : T.legendBill]),
   ]);
 }
 
@@ -64,14 +64,15 @@ function backtestCard(view: BacktestView, currency: string): HTMLElement {
       : h('figure', { class: 'chart-figure' }, [
           lineChart({
             points: view.projections,
-            flatValue: bill.amount,
+            // R44: compared with the actual amount when the user entered one.
+            flatValue: realAmount(bill),
             from: view.cycleStart,
             to: view.cycleEnd,
             label: T.chartLabel(cycleRange),
             pointTitle: (point) =>
               T.pointTitle(formatDate(point.date), formatAmount(point.value, currency)),
           }),
-          legend(),
+          legend(bill.actualAmount !== null),
         ]);
 
   return h('section', { class: 'card' }, [
@@ -80,6 +81,9 @@ function backtestCard(view: BacktestView, currency: string): HTMLElement {
       bill.estimated ? h('span', { class: 'mark' }, [T.estimatedMark]) : null,
     ]),
     h('p', {}, [T.billAmount(formatAmount(bill.amount, currency))]),
+    bill.actualAmount === null
+      ? null
+      : h('p', {}, [T.actualAmount(formatAmount(bill.actualAmount, currency))]),
     view.rangesDiffer
       ? h('ul', { class: 'ranges' }, [
           h('li', {}, [T.billDates(billRange)]),

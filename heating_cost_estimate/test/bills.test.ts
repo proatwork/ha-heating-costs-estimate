@@ -3,8 +3,10 @@ import {
   addBill,
   deleteBill,
   editBill,
+  hasRealAmount,
   latestBill,
   parseBillInput,
+  realAmount,
   setOverride,
 } from '../src/core/bills.js';
 import type { Bill, BillState } from '../src/core/types.js';
@@ -15,6 +17,7 @@ const NOV: Bill = {
   end: '2026-11-30',
   amount: 1388,
   estimated: false,
+  actualAmount: null,
 };
 const withNov: BillState = { bills: [NOV], override: null };
 
@@ -100,11 +103,64 @@ describe('bill validation (R7, AC9)', () => {
     });
   });
 
+  it('AC55 (R44): accepts an actual amount on an estimated bill', () => {
+    const result = addBill(withNov, {
+      start: '2026-12-01',
+      end: '2026-12-31',
+      amount: 900,
+      estimated: true,
+      actualAmount: 1012.5,
+    });
+    expect(result.ok && result.state.bills[1]).toEqual({
+      id: '2026-12-01',
+      start: '2026-12-01',
+      end: '2026-12-31',
+      amount: 900,
+      estimated: true,
+      actualAmount: 1012.5,
+    });
+  });
+
+  it('AC56 (R44): rejects an actual amount on a bill that is not estimated, or ≤ 0', () => {
+    const dec = { start: '2026-12-01', end: '2026-12-31', amount: 900 };
+    expect(addBill(withNov, { ...dec, actualAmount: 1000 })).toEqual({
+      ok: false,
+      errors: [{ code: 'actual_needs_estimated', field: 'actualAmount' }],
+    });
+    expect(addBill(withNov, { ...dec, estimated: true, actualAmount: 0 })).toEqual({
+      ok: false,
+      errors: [{ code: 'amount_not_positive', field: 'actualAmount' }],
+    });
+    expect(parseBillInput({ ...dec, estimated: true, actualAmount: '1000' })).toEqual({
+      ok: false,
+      errors: [{ code: 'invalid_number', field: 'actualAmount' }],
+    });
+    // Empty and null mean "no actual amount".
+    for (const actualAmount of [null, '']) {
+      const parsed = parseBillInput({ ...dec, estimated: true, actualAmount });
+      expect(parsed.ok && parsed.value.actualAmount).toBeNull();
+    }
+  });
+
+  it('realAmount and hasRealAmount follow the actual amount (R20, R44)', () => {
+    const estimated = { ...NOV, estimated: true };
+    expect([realAmount(NOV), hasRealAmount(NOV)]).toEqual([1388, true]);
+    expect([realAmount(estimated), hasRealAmount(estimated)]).toEqual([1388, false]);
+    const withActual = { ...estimated, actualAmount: 1450 };
+    expect([realAmount(withActual), hasRealAmount(withActual)]).toEqual([1450, true]);
+  });
+
   it('defaults the estimated flag to no (AC6)', () => {
     const parsed = parseBillInput({ start: '2026-11-01', end: '2026-11-30', amount: 1388 });
     expect(parsed).toEqual({
       ok: true,
-      value: { start: '2026-11-01', end: '2026-11-30', amount: 1388, estimated: false },
+      value: {
+        start: '2026-11-01',
+        end: '2026-11-30',
+        amount: 1388,
+        estimated: false,
+        actualAmount: null,
+      },
     });
   });
 });

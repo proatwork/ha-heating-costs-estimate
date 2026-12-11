@@ -69,7 +69,14 @@ beforeEach(async () => {
       schedule: [{ start: '00:00', end: '24:00', setpointC: 21 }],
     },
     bills: [
-      { id: '2026-11-01', start: '2026-11-01', end: '2026-11-30', amount: 1388, estimated: false },
+      {
+        id: '2026-11-01',
+        start: '2026-11-01',
+        end: '2026-11-30',
+        amount: 1388,
+        estimated: false,
+        actualAmount: null,
+      },
     ],
   }));
 });
@@ -190,6 +197,7 @@ describe('HA history requests', () => {
           end: '2026-02-28',
           amount: 2000,
           estimated: false,
+          actualAmount: null,
         },
         ...data.bills,
       ],

@@ -55,6 +55,7 @@ describe('current cycle', () => {
             end: '2026-11-30',
             amount: 1388,
             estimated: false,
+            actualAmount: null,
           },
         ],
         override: '2027-01-15',

@@ -98,7 +98,11 @@ function normalize(raw: Partial<StoreData>): StoreData {
   return {
     schemaVersion: SCHEMA_VERSION,
     settings: { ...empty.settings, ...raw.settings },
-    bills: raw.bills ?? empty.bills,
+    // Bills stored before 0.3.0 have no actual amount.
+    bills: (raw.bills ?? empty.bills).map((bill) => ({
+      ...bill,
+      actualAmount: bill.actualAmount ?? null,
+    })),
     priceChanges: raw.priceChanges ?? empty.priceChanges,
     override: raw.override ?? null,
     thermostatRecord: raw.thermostatRecord ?? empty.thermostatRecord,

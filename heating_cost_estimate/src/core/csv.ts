@@ -1,11 +1,10 @@
 /** CSV import and export of bills (R33, R34). */
-import { CSV_HEADER, CSV_NO, CSV_YES, type ApiError } from '../shared/api.js';
+import { CSV_HEADER, CSV_HEADER_V1, CSV_NO, CSV_YES, type ApiError } from '../shared/api.js';
 import { billRuleErrors, sortBills, toBill } from './bills.js';
 import { isIsoDate, rangesOverlap } from './dates.js';
 import { isDateInRange } from './validate.js';
 import type { Bill, BillInput, BillState } from './types.js';
 
-const COLUMNS = CSV_HEADER.split(',').length;
 const BOM = String.fromCharCode(0xfeff);
 const DECIMAL = /^-?\d+(\.\d+)?$/;
 /** The header is line 1; the first bill is on line 2. */
@@ -20,10 +19,10 @@ interface Row {
 }
 
 /** Parses one data line; returns the errors of the line when it is malformed. */
-function parseRow(text: string, line: number): Row | ApiError[] {
+function parseRow(text: string, line: number, columns: number): Row | ApiError[] {
   const cells = text.split(',').map((cell) => cell.trim());
-  if (cells.length !== COLUMNS) return [{ code: 'csv_wrong_columns', line }];
-  const [start = '', end = '', amount = '', flag = ''] = cells;
+  if (cells.length !== columns) return [{ code: 'csv_wrong_columns', line }];
+  const [start = '', end = '', amount = '', flag = '', actual = ''] = cells;
   const errors: ApiError[] = [];
   if (!isIsoDate(start)) errors.push({ code: 'invalid_date', field: 'start', line });
   if (!isIsoDate(end)) errors.push({ code: 'invalid_date', field: 'end', line });
@@ -32,8 +31,20 @@ function parseRow(text: string, line: number): Row | ApiError[] {
   if (estimated !== CSV_YES && estimated !== CSV_NO) {
     errors.push({ code: 'csv_bad_flag', field: 'estimated', line });
   }
+  if (actual !== '' && !DECIMAL.test(actual)) {
+    errors.push({ code: 'invalid_number', field: 'actualAmount', line });
+  }
   if (errors.length > 0) return errors;
-  return { line, input: { start, end, amount: Number(amount), estimated: estimated === CSV_YES } };
+  return {
+    line,
+    input: {
+      start,
+      end,
+      amount: Number(amount),
+      estimated: estimated === CSV_YES,
+      actualAmount: actual === '' ? null : Number(actual),
+    },
+  };
 }
 
 /**
@@ -43,15 +54,18 @@ function parseRow(text: string, line: number): Row | ApiError[] {
  */
 export function importBillsCsv(state: BillState, csv: string): ImportResult {
   const lines = csv.replace(BOM, '').split(/\r?\n/);
-  if ((lines[0] ?? '').trim() !== CSV_HEADER) {
+  // Files exported before 0.3.0 have no actual_amount column; they still import.
+  const header = (lines[0] ?? '').trim();
+  if (header !== CSV_HEADER && header !== CSV_HEADER_V1) {
     return { ok: false, errors: [{ code: 'csv_bad_header', line: 1 }] };
   }
+  const columns = header.split(',').length;
   const errors: ApiError[] = [];
   const rows: Row[] = [];
   lines.slice(1).forEach((text, index) => {
     if (text.trim() === '') return;
     const line = index + FIRST_DATA_LINE;
-    const row = parseRow(text, line);
+    const row = parseRow(text, line, columns);
     if (Array.isArray(row)) errors.push(...row);
     else rows.push(row);
   });
@@ -99,7 +113,13 @@ export function importBillsCsv(state: BillState, csv: string): ImportResult {
 /** Exports every bill in the R33 format. */
 export function exportBillsCsv(bills: readonly Bill[]): string {
   const lines = sortBills([...bills]).map((bill) =>
-    [bill.start, bill.end, String(bill.amount), bill.estimated ? CSV_YES : CSV_NO].join(','),
+    [
+      bill.start,
+      bill.end,
+      String(bill.amount),
+      bill.estimated ? CSV_YES : CSV_NO,
+      bill.actualAmount === null ? '' : String(bill.actualAmount),
+    ].join(','),
   );
   return [CSV_HEADER, ...lines].join('\n') + '\n';
 }

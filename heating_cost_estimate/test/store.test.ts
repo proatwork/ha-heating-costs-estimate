@@ -27,8 +27,22 @@ function fill(data: StoreData): StoreData {
   return {
     ...data,
     bills: [
-      { id: '2026-10-01', start: '2026-10-01', end: '2026-10-31', amount: 900, estimated: false },
-      { id: '2026-11-01', start: '2026-11-01', end: '2026-11-30', amount: 1388, estimated: true },
+      {
+        id: '2026-10-01',
+        start: '2026-10-01',
+        end: '2026-10-31',
+        amount: 900,
+        estimated: false,
+        actualAmount: null,
+      },
+      {
+        id: '2026-11-01',
+        start: '2026-11-01',
+        end: '2026-11-30',
+        amount: 1388,
+        estimated: true,
+        actualAmount: null,
+      },
     ],
     priceChanges: [{ id: '2026-11-16', date: '2026-11-16', percent: 10 }],
     override: '2027-01-15',
@@ -73,6 +87,19 @@ describe('store (R10)', () => {
     expect(old.data.bills).toEqual(raw.bills);
     expect(old.data.projections).toEqual([]);
     expect(old.data.settings.cycleStartDay).toBe(1);
+  });
+
+  it('gives bills stored before 0.3.0 no actual amount', async () => {
+    const bill = {
+      id: '2026-11-01',
+      start: '2026-11-01',
+      end: '2026-11-30',
+      amount: 1,
+      estimated: true,
+    };
+    await writeFile(join(dir, STORE_FILE), JSON.stringify({ schemaVersion: 1, bills: [bill] }));
+    const old = await Store.open(dir, { log: vi.fn() });
+    expect(old.data.bills).toEqual([{ ...bill, actualAmount: null }]);
   });
 
   it('a write cut in half leaves the old file valid', async () => {

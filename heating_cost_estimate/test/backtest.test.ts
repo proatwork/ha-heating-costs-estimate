@@ -16,6 +16,7 @@ const DEC_BILL: Bill = {
   end: '2026-12-31',
   amount: 2200,
   estimated: false,
+  actualAmount: null,
 };
 
 /** AC47: 31 projections, 2,400.00 on day 7, 2,300.00 on day 16 and 2,210.00 on day 31. */
@@ -61,6 +62,13 @@ describe('back-test (R37)', () => {
     expect(view?.bill.end).toBe('2027-01-10');
     expect([view?.cycleStart, view?.cycleEnd]).toEqual(['2026-12-01', '2026-12-31']);
     expect(view?.rangesDiffer).toBe(true);
+  });
+
+  it('AC59 (R37, R44): errors are measured against the actual amount when there is one', () => {
+    const bill: Bill = { ...DEC_BILL, amount: 1800, estimated: true, actualAmount: 2200 };
+    const view = backtestFor(bill, decemberProjections());
+    expect(view?.rows.map((row) => row.errorPct)).toEqual([9.1, 4.5, 0.5]);
+    expect(lastBillErrorPct([bill], decemberProjections())).toBe(0.5);
   });
 
   it('leaves a row empty when no projection exists for that day', () => {

@@ -67,6 +67,21 @@ export function requireNumber(
   return value;
 }
 
+/** An optional number; missing (undefined, null or '') gives null. */
+export function optionalNumber(
+  body: Record<string, unknown>,
+  field: string,
+  errors: ApiError[],
+): number | null {
+  const value = body[field];
+  if (isMissing(value)) return null;
+  if (typeof value !== 'number' || !Number.isFinite(value)) {
+    errors.push({ code: 'invalid_number', field });
+    return null;
+  }
+  return value;
+}
+
 /** An optional boolean; a missing value gives the default. */
 export function optionalBoolean(
   body: Record<string, unknown>,

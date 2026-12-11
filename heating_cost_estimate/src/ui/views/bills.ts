@@ -2,13 +2,20 @@
  * Bills view: bills (R5, R6, R7), price changes (R8), cycle end override (R17),
  * CSV import and export (R33, R34).
  */
-import { API, SETTINGS_LIMITS } from '../../shared/api.js';
-import type { Bill, BillInput, IsoDate, StateResponse } from '../../shared/api.js';
+import { API, hasRealAmount, SETTINGS_LIMITS } from '../../shared/api.js';
+import type { BacktestView, Bill, BillInput, IsoDate, StateResponse } from '../../shared/api.js';
 import type { ApiResult } from '../api-client.js';
 import { api } from '../api-client.js';
 import { button, h } from '../dom.js';
 import { ErrorDisplay, fieldRow, FormReader, statusLine } from '../forms.js';
-import { formatDate, formatDateRange, formatNumber, formatPriceChange } from '../format.js';
+import {
+  formatAmount,
+  formatDate,
+  formatDateRange,
+  formatErrorPct,
+  formatNumber,
+  formatPriceChange,
+} from '../format.js';
 import { STRINGS } from '../strings.js';
 import type { View, ViewContext } from '../view.js';
 
@@ -72,6 +79,17 @@ function billForm(
     value: bill ? String(bill.amount) : '',
   });
   const estimated = h('input', { type: 'checkbox', checked: bill?.estimated ?? false });
+  // R44: an actual amount belongs only to an estimated bill, so the field follows the checkbox.
+  const actual = h('input', {
+    type: 'number',
+    step: AMOUNT_STEP,
+    value: bill?.actualAmount === null || bill === null ? '' : String(bill.actualAmount),
+    disabled: !estimated.checked,
+  });
+  estimated.addEventListener('change', () => {
+    actual.disabled = !estimated.checked;
+    if (!estimated.checked) actual.value = '';
+  });
   const save = h('button', { type: 'submit', class: 'primary' }, [T.save]);
 
   const form = h('form', { novalidate: true, class: 'bill-form' }, [
@@ -84,6 +102,7 @@ function billForm(
     h('label', { class: 'check' }, [estimated, T.estimated]),
     h('p', { class: 'muted' }, [T.estimatedHelp]),
     errors.slot('estimated', T.estimated),
+    fieldRow(T.actualAmount(state.currency), actual, errors, 'actualAmount', T.actualHelp),
     errors.general,
     h('div', { class: 'form-actions' }, [save, button(T.cancel, close)]),
   ]);
@@ -96,6 +115,7 @@ function billForm(
       end: reader.text(end, 'end'),
       amount: reader.requiredNumber(amount, 'amount'),
       estimated: estimated.checked,
+      actualAmount: estimated.checked ? reader.number(actual, 'actualAmount', true) : null,
     };
     if (!reader.ok) {
       errors.show(reader.errors);
@@ -110,6 +130,53 @@ function billForm(
     });
   });
   return form;
+}
+
+/**
+ * R45: on each bill with a real amount, the add-on's last stored projection for that cycle and
+ * its error, shown on hover and on a tap. The cell that holds the real amount gets the hint: the
+ * amount of a bill that is not estimated, or the actual amount of an estimated one. Bills without
+ * stored projections (older than the add-on, or a gap) get none. A failed request changes nothing.
+ */
+async function addEstimateHints(
+  table: HTMLTableElement,
+  bills: readonly Bill[],
+  currency: string,
+): Promise<void> {
+  const result = await api.getBacktests();
+  if (!result.ok) return;
+  const byBill = new Map<IsoDate, BacktestView>(result.data.map((view) => [view.bill.id, view]));
+  for (const bill of bills) {
+    if (!hasRealAmount(bill)) continue;
+    const view = byBill.get(bill.id);
+    const last = view?.projections[view.projections.length - 1];
+    if (last === undefined) continue;
+    const real = bill.actualAmount ?? bill.amount;
+    const text = T.estimateHint(
+      formatAmount(last.value, currency),
+      formatDate(last.date),
+      formatErrorPct(((last.value - real) / real) * 100),
+    );
+    const cell = table.querySelector<HTMLTableCellElement>(`td[data-bill="${bill.id}"]`);
+    if (cell === null) continue;
+    const detail = h('div', { class: 'estimate-hint muted', hidden: true }, [text]); // strings-ok
+    const toggle = h(
+      'button',
+      {
+        type: 'button',
+        class: 'estimate-toggle',
+        title: text,
+        'aria-label': `${cell.textContent ?? ''} – ${T.estimateHintToggle}`,
+        'aria-expanded': 'false',
+      },
+      [cell.textContent ?? ''],
+    );
+    toggle.addEventListener('click', () => {
+      detail.hidden = !detail.hidden;
+      toggle.setAttribute('aria-expanded', String(!detail.hidden));
+    });
+    cell.replaceChildren(toggle, detail);
+  }
 }
 
 function billsCard(context: ViewContext): HTMLElement {
@@ -132,6 +199,7 @@ function billsCard(context: ViewContext): HTMLElement {
             { text: T.end },
             { text: T.amount(state.currency), numeric: true },
             { text: T.estimated },
+            { text: T.actual(state.currency), numeric: true },
             { text: T.actions },
           ]),
           h(
@@ -141,8 +209,13 @@ function billsCard(context: ViewContext): HTMLElement {
               h('tr', {}, [
                 h('td', {}, [formatDate(bill.start)]),
                 h('td', {}, [formatDate(bill.end)]),
-                h('td', { class: 'number' }, [formatNumber(bill.amount)]),
+                h('td', { class: 'number', 'data-bill': bill.estimated ? null : bill.id }, [
+                  formatNumber(bill.amount),
+                ]),
                 h('td', {}, [bill.estimated ? T.yes : T.no]),
+                h('td', { class: 'number', 'data-bill': bill.estimated ? bill.id : null }, [
+                  bill.actualAmount === null ? T.noActual : formatNumber(bill.actualAmount),
+                ]),
                 h('td', { class: 'actions' }, [
                   button(T.edit, () => openForm(bill)),
                   button(T.delete, () =>
@@ -158,6 +231,8 @@ function billsCard(context: ViewContext): HTMLElement {
             ),
           ),
         ]);
+
+  if (list instanceof HTMLTableElement) void addEstimateHints(list, bills, state.currency);
 
   return card(T.heading, [
     h('div', { class: 'form-actions' }, [

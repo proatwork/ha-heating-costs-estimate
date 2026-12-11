@@ -36,14 +36,15 @@ A household learns the heating cost of a billing cycle only when the bill arrive
 - **R4** Weather data must come from services that the project chooses, that need no API key and no paid plan, and that cover the whole world. The user does not choose the service. The user's own sensors come before any service (R11, R12).
 
 ### Bills and price changes
-- **R5** The user must be able to add, edit and delete bills from the add-on web page, and through an MQTT command when MQTT is available (R30). Each bill has the estimated flag, default no.
+- **R5** The user must be able to add, edit and delete bills from the add-on web page, and through an MQTT command when MQTT is available (R30). Each bill has the estimated flag, default no, and an optional actual amount (R44).
 - **R6** When the user adds a bill on the web page, the dates must be prefilled with the current cycle as R17 defines it (override included), and the user must be able to change them.
 - **R7** The add-on must reject a bill whose end is before its start, whose amount is zero or less, or whose dates overlap another bill. It must accept gaps between bills.
 - **R8** The user must be able to add and delete price changes (a date and a percent) from the web page, and through an MQTT command when MQTT is available (R30).
 - **R9** Before any calculation, the add-on must convert each bill to the current price: the share of the bill's days before a price change date is multiplied by (1 + percent / 100). Several price changes compound.
 - **R10** Bills, price changes, the cycle end override (R17), the thermostat record (R35) and the projection history (R36) must persist across HA restarts, add-on restarts and add-on updates.
-- **R33** The user must be able to import bills from a CSV file on the web page. The format is a header line `start,end,amount,estimated`, then one bill per line, with ISO dates (YYYY-MM-DD), `.` as the decimal separator and `estimated` as `yes` or `no`. The add-on must check every row with the R7 rules, against existing bills and against the other rows. If any row fails, the add-on must import nothing and must list every failed row with its line number and reason.
+- **R33** The user must be able to import bills from a CSV file on the web page. The format is a header line `start,end,amount,estimated,actual_amount`, then one bill per line, with ISO dates (YYYY-MM-DD), `.` as the decimal separator, `estimated` as `yes` or `no`, and `actual_amount` empty or a number (R44). A file with the header `start,end,amount,estimated` and four columns per line (the format before 0.3.0) must still import, with no actual amounts. The add-on must check every row with the R7 rules, against existing bills and against the other rows. If any row fails, the add-on must import nothing and must list every failed row with its line number and reason.
 - **R34** The user must be able to export all bills from the web page as a CSV file in the R33 format.
+- **R44** The user must be able to enter, change and clear an actual amount on an estimated bill: what the bill's period really cost, typed in by hand once the user knows it. The billed amount stays as it was. The add-on must reject an actual amount on a bill that is not estimated (`actual_needs_estimated`) and an actual amount of zero or less.
 
 ### Temperatures
 - **R11** For each past day, the outdoor daily mean must be the mean of the outdoor sensor's hourly values plus the offset. The add-on must use the daily mean from a historical weather service instead when:
@@ -68,7 +69,7 @@ A household learns the heating cost of a billing cycle only when the bill arrive
 
 ### Cost model
 - **R19** With no bills, all cost sensors must be unavailable, with the reason `no_bills`.
-- **R20** The model uses only bills that are not estimated. With one such bill, the add-on must use the share model: base per day = share × bill / bill days; cost per degree-day k = (1 − share) × bill / bill HDD. If every bill is estimated, the add-on must use the share model on the most recent bill and report the model as `share_estimated`.
+- **R20** The model uses only bills with a real amount: bills that are not estimated, and estimated bills with an actual amount (R44), at that actual amount. In R20 and R21, "estimated" means estimated without an actual amount. With one such bill, the add-on must use the share model: base per day = share × bill / bill days; cost per degree-day k = (1 − share) × bill / bill HDD. If every bill is estimated, the add-on must use the share model on the most recent bill and report the model as `share_estimated`.
 - **R21** With two or more bills that are not estimated, the add-on must fit base per day and k by least squares over those bills, with bill amount = base × days + k × HDD. If the fit has no unique solution (for example, all bills have the same ratio of HDD to days), or gives base < 0 or k ≤ 0, the add-on must use the share model on the most recent bill that is not estimated and report the model as `share_fallback`.
 - **R22** The cost of a day must be base + k × HDD of that day.
 
@@ -87,10 +88,13 @@ A household learns the heating cost of a billing cycle only when the bill arrive
 ### Back-test
 - **R36** Each day, the add-on must store the central projected cost of the current cycle, with the date it was made.
 - **R37** When the user adds a bill whose dates overlap the cycle the stored projections belong to, the web page must show for that bill:
-  - a chart of the daily projections, with the bill amount as a flat line
+  - a chart of the daily projections, with the bill amount as a flat line (the actual amount when the bill has one, R44)
   - a table with the projection on day 7, on the middle day (day ⌈n / 2⌉ of an n-day cycle) and on the last day, each with its error = (projected − actual) / actual × 100, rounded to 1 decimal
   - the mark "estimated" if the bill is estimated
   - the cycle dates of the projections and the bill dates, if they differ
+
+  The error and `last_bill_error_pct` use the actual amount when the bill has one (R44).
+- **R45** On the bill list, each bill with a real amount (R20) that has stored projections must show, on hover, focus and tap of that amount, the last stored projection of its cycle, the date it was made, and its error against the real amount (R37 formula). A bill without stored projections shows nothing extra.
 
 ### Failures
 - **R27** If the forecast service fails, the add-on must use normal values for the forecast days. If the historical service fails, it must use the last data it got. In both cases the status must be `degraded` with the reason (for example `forecast_unavailable`).
@@ -128,6 +132,10 @@ A household learns the heating cost of a billing cycle only when the bill arrive
 - **AC10** (R8, R9) Given a bill 1–30 Nov, 1,000.00 and a price change +10% from 16 Nov, then the bill used in calculations is 1,050.00.
 - **AC11** (R9) Given a bill 1–30 Nov, 1,000.00 and price changes +10% from 1 Dec and +10% from 1 Jan, then the bill used in calculations is 1,210.00.
 - **AC12** (R10) Given two bills, one price change, an override, 10 days of thermostat record and 10 stored projections, when HA restarts and then the add-on is updated, then all of them are still present.
+- **AC55** (R44) Given a bill 1–30 Nov, when the user adds a bill 1–31 Dec, 900.00, estimated, with actual amount 1,012.50, then the bill list shows both amounts.
+- **AC56** (R44) Given a bill 1–30 Nov, when the user adds a bill 1–31 Dec that is not estimated with an actual amount, then the add-on rejects it with `actual_needs_estimated`; with an actual amount of 0 on an estimated bill, with `amount_not_positive`.
+- **AC57** (R33, R34, R44) Given no bills, when the user imports a CSV with the five-column header and a row with actual amount 455.25, then the bill has that actual amount; a file with the four-column header imports with no actual amounts; an export then import gives the same bills, actual amounts included.
+- **AC58** (R33, R44) Given a CSV whose line 2 has actual amount "lots" and whose line 3 has an actual amount on a bill that is not estimated, then nothing is imported and both lines are listed.
 - **AC42** (R33) Given no bills, when the user imports a CSV with a header and 3 valid rows, then the bill list shows the 3 bills with their estimated flags.
 - **AC43** (R33) Given a bill 1–30 Nov, when the user imports a CSV whose row on line 3 overlaps it and whose row on line 4 has amount −5, then no bill is imported and the page lists "line 3: overlap" and "line 4: amount" (or equivalent reasons).
 - **AC44** (R33) Given a CSV where two rows overlap each other, then nothing is imported and both lines are listed.
@@ -158,6 +166,7 @@ A household learns the heating cost of a billing cycle only when the bill arrive
 - **AC25** (R19) Given no bills, then every cost sensor is unavailable with the reason `no_bills`.
 - **AC26** (R20, R22) Given one bill 1–30 Nov, 1,388.00 with HDD 315, share 15%, and a current cycle of 31 days with HDD 559, then the projected cost is 2,308.82.
 - **AC26b** (R20) Given only one bill, marked estimated, then the model is `share_estimated` and the result equals AC26 for the same numbers.
+- **AC60** (R20, R44) Given only one bill 1–30 Nov, 1,000.00, marked estimated, with actual amount 1,388.00, then the model is `share` and the projected cost equals AC26 (2,308.82).
 - **AC27** (R21) Given bills of 30 days / HDD 300 / 1,350.00 and 31 days / HDD 500 / 2,155.00, and a current cycle of 31 days with HDD 400, then the model is `fit` and the projected cost is 1,755.00.
 - **AC27b** (R21) Given the AC27 bills plus an estimated bill of 30 days / HDD 300 / 5,000.00, then the result is still `fit` and 1,755.00.
 - **AC28** (R21) Given bills of 30 days / HDD 300 / 900.00 and 30 days / HDD 600 / 2,100.00 (fit gives base −10), then the model is `share_fallback` and the result equals the share model on the 2,100.00 bill.
@@ -175,6 +184,8 @@ A household learns the heating cost of a billing cycle only when the bill arrive
 - **AC46** (R36) Given a running add-on during the cycle 1–31 Dec, then on 31 Dec the store holds one projection for each day the add-on ran, each with its date.
 - **AC47** (R37) Given 31 stored projections for 1–31 Dec, with 2,400.00 on day 7, 2,300.00 on day 16 and 2,210.00 on day 31, when the user adds a bill 1–31 Dec, 2,200.00, then the page shows a chart with the projections and a flat line at 2,200.00, and a table with errors +9.1%, +4.5% and +0.5%. The central sensor's `last_bill_error_pct` is 0.5.
 - **AC48** (R37) Given the AC47 projections and a bill 1 Dec – 10 Jan marked estimated, then the page shows the mark "estimated" and both date ranges.
+- **AC59** (R37, R44) Given the AC47 projections and a bill 1–31 Dec, 1,800.00, estimated, with actual amount 2,200.00, then the errors are +9.1%, +4.5% and +0.5%, and `last_bill_error_pct` is 0.5.
+- **AC61** (R45) Given the AC47 projections and the bill 1–31 Dec, 2,200.00, not estimated, when the user hovers over or taps its amount on the bill list, then the page shows the add-on estimate 2,210.00 of 31 Dec and +0.5%. An estimated bill without an actual amount, and a bill with no stored projections, show nothing extra.
 
 ### Failures
 - **AC35** (R27) Given the forecast service is unreachable, then forecast days use normal values and the status is `degraded` with the reason `forecast_unavailable`.
@@ -406,3 +417,8 @@ Commands run in `heating_cost_estimate/`: `npm run format:check` (pass), `npm ru
 - AC52 (R41): `LICENSE` at the repository root, MIT text: looked, pass.
 - AC53 (R42): `DOCS.md` has every R42 item (packaging reviewer and I checked): pass.
 - AC54 (R43): footer text and link in `src/ui/strings.ts`, shown by the shell on every view (UI reviewer; L2 smoke test); `DOCS.md` names Open-Meteo, CC BY 4.0 and the non-commercial terms: pass. On HA: T23.
+- AC55, AC56 (R44): `test/bills.test.ts`: pass.
+- AC57, AC58 (R33, R34, R44): `test/csv.test.ts`, `test/server.test.ts` (old header imports, export adds the column): pass.
+- AC59 (R37, R44): `test/backtest.test.ts`: pass. Page: actual amount line and "Actual amount" legend, checked in a browser with sample data.
+- AC60 (R20, R44): `test/estimate.test.ts`: pass.
+- AC61 (R45): checked in a browser with sample data (hover title and tap toggle on the amount; none on an estimated bill without an actual). No automated UI test. On HA: not verified.

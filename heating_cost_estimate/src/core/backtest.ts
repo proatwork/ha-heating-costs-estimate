@@ -1,6 +1,7 @@
 /** Projection history (R36) and back-tests against bills (R37). */
 import type { BacktestRow, BacktestView, Projection } from '../shared/api.js';
 import { addDays, compareDates, daysInclusive, maxDate, minDate, rangesOverlap } from './dates.js';
+import { realAmount } from './bills.js';
 import { roundTo } from './math.js';
 import type { Bill } from './types.js';
 
@@ -76,7 +77,7 @@ export function backtestFor(bill: Bill, history: readonly Projection[]): Backtes
       day,
       date,
       projected,
-      errorPct: projected === null ? null : errorPct(projected, bill.amount),
+      errorPct: projected === null ? null : errorPct(projected, realAmount(bill)),
     };
   };
   const rows: BacktestRow[] = [];
@@ -109,5 +110,5 @@ export function lastBillErrorPct(
   const newest = backtests(bills, history)[0];
   if (newest === undefined) return null;
   const latest = newest.projections[newest.projections.length - 1];
-  return latest === undefined ? null : errorPct(latest.value, newest.bill.amount);
+  return latest === undefined ? null : errorPct(latest.value, realAmount(newest.bill));
 }

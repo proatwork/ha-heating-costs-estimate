@@ -1,10 +1,13 @@
 /** Bill operations and validation (R5, R7, R17). */
 import type { ApiError } from '../shared/api.js';
+
+export { hasRealAmount, realAmount } from '../shared/api.js';
 import { compareDates, rangesOverlap } from './dates.js';
 import {
   asRecord,
   isDateInRange,
   optionalBoolean,
+  optionalNumber,
   requireDate,
   requireNumber,
   type ParseResult,
@@ -21,10 +24,11 @@ export function parseBillInput(raw: unknown): ParseResult<BillInput> {
   const end = requireDate(body, 'end', errors);
   const amount = requireNumber(body, 'amount', errors);
   const estimated = optionalBoolean(body, 'estimated', false, errors);
+  const actualAmount = optionalNumber(body, 'actualAmount', errors);
   if (errors.length > 0 || start === null || end === null || amount === null) {
     return { ok: false, errors };
   }
-  return { ok: true, value: { start, end, amount, estimated } };
+  return { ok: true, value: { start, end, amount, estimated, actualAmount } };
 }
 
 /**
@@ -40,6 +44,14 @@ export function billRuleErrors(input: BillInput, others: readonly Bill[]): ApiEr
   // A CSV amount of 309 or more digits parses to Infinity.
   if (!Number.isFinite(input.amount)) errors.push({ code: 'invalid_number', field: 'amount' });
   else if (!(input.amount > 0)) errors.push({ code: 'amount_not_positive', field: 'amount' });
+  const actual = input.actualAmount ?? null;
+  if (actual !== null) {
+    if (!Number.isFinite(actual)) errors.push({ code: 'invalid_number', field: 'actualAmount' });
+    else if (!(actual > 0)) errors.push({ code: 'amount_not_positive', field: 'actualAmount' });
+    if (!(input.estimated ?? false)) {
+      errors.push({ code: 'actual_needs_estimated', field: 'actualAmount' });
+    }
+  }
   if (
     datesInRange &&
     input.end >= input.start &&
@@ -57,6 +69,7 @@ export function toBill(input: BillInput): Bill {
     end: input.end,
     amount: input.amount,
     estimated: input.estimated ?? false,
+    actualAmount: input.actualAmount ?? null,
   };
 }
 

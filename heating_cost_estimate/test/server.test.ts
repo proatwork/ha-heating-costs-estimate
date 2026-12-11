@@ -138,6 +138,7 @@ describe('bills API (R5, R7)', () => {
       end: '2026-11-30',
       amount: 1388,
       estimated: false,
+      actualAmount: null,
     });
     expect(((await (await fetch(`${base}/api/state`)).json()) as any).bills).toHaveLength(1);
 
@@ -207,7 +208,14 @@ describe('prefill and override (R6, R17)', () => {
     await store.update((data) => ({
       ...data,
       bills: [
-        { id: '2026-11-01', start: '2026-11-01', end: '2026-11-30', amount: 1, estimated: false },
+        {
+          id: '2026-11-01',
+          start: '2026-11-01',
+          end: '2026-11-30',
+          amount: 1,
+          estimated: false,
+          actualAmount: null,
+        },
       ],
     }));
     const base = await start();
@@ -221,7 +229,14 @@ describe('prefill and override (R6, R17)', () => {
     await store.update((data) => ({
       ...data,
       bills: [
-        { id: '2026-11-15', start: '2026-11-15', end: '2026-12-14', amount: 1, estimated: false },
+        {
+          id: '2026-11-15',
+          start: '2026-11-15',
+          end: '2026-12-14',
+          amount: 1,
+          estimated: false,
+          actualAmount: null,
+        },
       ],
     }));
     const base = await start();
@@ -328,7 +343,10 @@ describe('price changes, CSV and back-tests (R8, R33, R34, R37)', () => {
     const exported = await fetch(`${base}/api/bills/export`);
     expect(exported.headers.get('content-type')).toContain('text/csv');
     expect(exported.headers.get('content-disposition')).toContain('attachment');
-    expect(await exported.text()).toBe(csv);
+    // A file in the pre-0.3.0 format imports; the export adds the actual_amount column.
+    expect(await exported.text()).toBe(
+      'start,end,amount,estimated,actual_amount\n2026-11-01,2026-11-30,100,no,\n2026-12-01,2026-12-31,200.5,yes,\n',
+    );
   });
 
   it('serves the back-tests', async () => {

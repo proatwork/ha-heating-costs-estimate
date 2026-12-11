@@ -43,6 +43,8 @@ With imperial units, the defaults show as 3.6 °F (G), 59 °F (H) and 9 °F (pla
 ## Bills, price changes and the cycle
 
 - **Bills.** Add, edit and delete bills on the **Bills** tab. A bill has a start date, an end date (both included), an amount, and the mark **estimated** for a bill the supplier issued without a meter reading. Bills must not overlap. Gaps are allowed. Estimated bills are not used to fit the cost model.
+- **Actual amount.** When you learn what an estimated bill's period really cost (for example from your own meter reading), edit the bill and enter it as the **actual amount**. The cost model then uses that bill again, at the actual amount, and the back-test compares with it. The field is only for bills marked estimated. The billed amount stays as it was, for your records.
+- **Estimate of a past bill.** On the Bills tab, a dotted underline under an amount means the add-on stored projections for that cycle. Hover over it, or tap it, to see the add-on's last estimate for that cycle and how far it was from the amount. It shows on bills that are not estimated, and on the actual amount of an estimated bill. Bills from before you installed the add-on have no estimate.
 - **Current cycle.** It starts the day after the end of the most recent bill and ends on the last day of the normal cycle that contains its start. When a bill covers an irregular period, set a different **cycle end** on the Bills tab. A new bill, or a CSV import, clears it.
 - **Price changes.** If the price per unit changed, add the date and the percent (for example +10). Older bills are converted to today's prices before the calculation.
 - **Back-test.** The add-on stores each day's projection. When you add the bill for that cycle, the **Back-test** tab compares the projections on day 7, the middle day and the last day with the real amount.
@@ -52,14 +54,15 @@ With imperial units, the defaults show as 3.6 °F (G), 59 °F (H) and 9 °F (pla
 Import and export bills on the **Bills** tab. The file is plain text:
 
 ```csv
-start,end,amount,estimated
-2026-10-01,2026-10-31,950.00,no
-2026-11-01,2026-11-30,1388.00,yes
+start,end,amount,estimated,actual_amount
+2026-10-01,2026-10-31,950.00,no,
+2026-11-01,2026-11-30,1388.00,yes,1450.00
 ```
 
-- The first line is exactly `start,end,amount,estimated`.
+- The first line is exactly `start,end,amount,estimated,actual_amount`. Files exported before version 0.3.0, with the first line `start,end,amount,estimated` and four columns, still import.
 - Dates are `YYYY-MM-DD`. The decimal separator is `.`. Do not use a thousands separator.
 - `estimated` is `yes` or `no`.
+- `actual_amount` is empty, or a number on a line whose `estimated` is `yes`.
 - If any line is wrong (bad date, a date outside 1940–2100, an amount that is not a number or is 0 or less, end before start, or an overlap with another bill or another line), nothing is imported. The page lists every wrong line with its number and the reason.
 
 ## Sensors
@@ -82,14 +85,15 @@ These are the default entity IDs. With MQTT, you can rename the entities, and Ho
 
 When MQTT is available, publish a JSON payload to `heating_cost_estimate/cmd/<command>`. A command that is not valid changes nothing, and the add-on log gives the reason. A bill's ID is its start date; a price change's ID is its date.
 
-| Command               | Payload                                                                                                   |
-| --------------------- | --------------------------------------------------------------------------------------------------------- |
-| `add_bill`            | `{"start": "2026-12-01", "end": "2026-12-31", "amount": 1500.00, "estimated": false}`                     |
-| `edit_bill`           | `{"id": "2026-12-01", "start": "2026-12-01", "end": "2026-12-31", "amount": 1550.00, "estimated": false}` |
-| `delete_bill`         | `{"id": "2026-12-01"}`                                                                                    |
-| `add_price_change`    | `{"date": "2027-01-01", "percent": 10}`                                                                   |
-| `delete_price_change` | `{"id": "2027-01-01"}`                                                                                    |
-| `set_override`        | `{"end": "2027-01-15"}`, or `{"end": null}` to clear it                                                   |
+| Command               | Payload                                                                                                                           |
+| --------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
+| `add_bill`            | `{"start": "2026-12-01", "end": "2026-12-31", "amount": 1500.00, "estimated": false}`                                             |
+| `edit_bill`           | `{"id": "2026-12-01", "start": "2026-12-01", "end": "2026-12-31", "amount": 1550.00, "estimated": false}`                         |
+| `edit_bill` (actual)  | `{"id": "2026-12-01", "start": "2026-12-01", "end": "2026-12-31", "amount": 1550.00, "estimated": true, "actualAmount": 1610.00}` |
+| `delete_bill`         | `{"id": "2026-12-01"}`                                                                                                            |
+| `add_price_change`    | `{"date": "2027-01-01", "percent": 10}`                                                                                           |
+| `delete_price_change` | `{"id": "2027-01-01"}`                                                                                                            |
+| `set_override`        | `{"end": "2027-01-15"}`, or `{"end": null}` to clear it                                                                           |
 
 Example automation action:
 

@@ -22,6 +22,11 @@ export interface BillInput {
   amount: number;
   /** Default false. */
   estimated?: boolean;
+  /**
+   * What an estimated bill's period really cost, entered by the user once they know it (for
+   * example from their own meter reading). Only allowed on an estimated bill. Default null.
+   */
+  actualAmount?: number | null;
 }
 
 /** A stored bill. Bills never overlap, so the start date is the bill's ID. */
@@ -31,6 +36,21 @@ export interface Bill {
   end: IsoDate;
   amount: number;
   estimated: boolean;
+  /** Set only on an estimated bill; null when unknown. */
+  actualAmount: number | null;
+}
+
+/**
+ * The amount the model and the back-test use: the actual amount of an estimated bill when the
+ * user entered one, else the billed amount (R20, R37, R44).
+ */
+export function realAmount(bill: Pick<Bill, 'amount' | 'actualAmount'>): number {
+  return bill.actualAmount ?? bill.amount;
+}
+
+/** True when the bill's amount reflects real use: not estimated, or estimated with an actual. */
+export function hasRealAmount(bill: Pick<Bill, 'estimated' | 'actualAmount'>): boolean {
+  return !bill.estimated || bill.actualAmount !== null;
 }
 
 export interface PriceChangeInput {
@@ -117,7 +137,8 @@ export type ErrorCode =
   | 'unknown_entity'
   | 'csv_bad_header'
   | 'csv_wrong_columns'
-  | 'csv_bad_flag';
+  | 'csv_bad_flag'
+  | 'actual_needs_estimated';
 
 export interface ApiError {
   code: ErrorCode;
@@ -279,7 +300,9 @@ export interface ImportResponse {
 // CSV (R33, R34)
 // ---------------------------------------------------------------------------------------------
 
-export const CSV_HEADER = 'start,end,amount,estimated';
+export const CSV_HEADER = 'start,end,amount,estimated,actual_amount';
+/** Header of files exported before 0.3.0; import still accepts it. */
+export const CSV_HEADER_V1 = 'start,end,amount,estimated';
 export const CSV_YES = 'yes';
 export const CSV_NO = 'no';
 
