@@ -7,6 +7,7 @@ import type {
   ApiError,
   BacktestView,
   Bill,
+  BillEstimate,
   BillInput,
   EntitiesResponse,
   ErrorResponse,
@@ -87,4 +88,5 @@ export const api = {
   deletePriceChange: (id: IsoDate) => request<void>(API.priceChange(id), { method: 'DELETE' }),
   setOverride: (input: OverrideInput) => sendJson<StateResponse>('PUT', API.override, input),
   getBacktests: () => request<BacktestView[]>(API.backtests),
+  getBillEstimates: () => request<BillEstimate[]>(API.billEstimates),
 };

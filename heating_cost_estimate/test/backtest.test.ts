@@ -5,7 +5,9 @@ import {
   backtests,
   lastBillErrorPct,
   recordProjection,
+  walkForwardEstimates,
 } from '../src/core/backtest.js';
+import type { WalkForwardBill } from '../src/core/model.js';
 import { addDays } from '../src/core/dates.js';
 import type { Bill } from '../src/core/types.js';
 
@@ -109,5 +111,60 @@ describe('back-test (R37)', () => {
       '2026-12-01',
     ]);
     expect(lastBillErrorPct([nov], decemberProjections())).toBeNull();
+  });
+});
+
+/** AC62: the share the spec uses throughout (AC26). */
+const SHARE_PCT = 15;
+
+/** AC62 bills: B1 and B2 fit to base 5 / k 4, which AC27 also uses. */
+function ac62Bills(): WalkForwardBill[] {
+  const bill = (
+    id: string,
+    end: string,
+    days: number,
+    hdd: number,
+    nominalAmount: number,
+    priceFactor = 1,
+  ): WalkForwardBill => ({
+    id,
+    start: id,
+    end,
+    days,
+    hdd,
+    amount: nominalAmount * priceFactor,
+    nominalAmount,
+    estimated: false,
+  });
+  return [
+    bill('2026-11-01', '2026-11-30', 30, 300, 1350),
+    bill('2026-12-01', '2026-12-31', 31, 500, 2155),
+    bill('2027-01-01', '2027-01-31', 31, 400, 1600),
+  ];
+}
+
+describe('walk-forward estimate (R46)', () => {
+  it('AC62: fits only on the bills that ended before each bill started', () => {
+    expect(walkForwardEstimates(ac62Bills(), SHARE_PCT)).toEqual([
+      { id: '2026-12-01', value: 2121.75, errorPct: -1.5, model: 'share' },
+      { id: '2027-01-01', value: 1755, errorPct: 9.7, model: 'fit' },
+    ]);
+  });
+
+  it('AC64 (R9): a price change after every bill moves neither the estimate nor the error', () => {
+    // +10% from 1 Feb converts every bill, so the fit and the shown cost scale together.
+    const converted = ac62Bills().map((bill) => ({ ...bill, amount: bill.nominalAmount * 1.1 }));
+    expect(walkForwardEstimates(converted, SHARE_PCT)).toEqual([
+      { id: '2026-12-01', value: 2121.75, errorPct: -1.5, model: 'share' },
+      { id: '2027-01-01', value: 1755, errorPct: 9.7, model: 'fit' },
+    ]);
+  });
+
+  it('R46: leaves out a bill with no real amount and one with no earlier bill', () => {
+    const bills = ac62Bills();
+    bills[1]!.estimated = true;
+    const ids = walkForwardEstimates(bills, SHARE_PCT).map((estimate) => estimate.id);
+    // B1 has nothing before it; B2 is estimated; B3 still fits on B1 alone.
+    expect(ids).toEqual(['2027-01-01']);
   });
 });

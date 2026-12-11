@@ -94,7 +94,11 @@ A household learns the heating cost of a billing cycle only when the bill arrive
   - the cycle dates of the projections and the bill dates, if they differ
 
   The error and `last_bill_error_pct` use the actual amount when the bill has one (R44).
-- **R45** On the bill list, each bill with a real amount (R20) that has stored projections must show, on hover, focus and tap of that amount, the last stored projection of its cycle, the date it was made, and its error against the real amount (R37 formula). A bill without stored projections shows nothing extra.
+- **R45** On the bill list, each bill with a real amount (R20) must show, on hover, focus and tap of that amount, what the add-on makes of that period and its error against the real amount (R37 formula):
+  - the last stored projection of the bill's cycle, with the date it was made, when the add-on ran during that cycle (R36);
+  - otherwise the walk-forward estimate (R46), with no date, named as an estimate made after the fact.
+  A bill with neither shows nothing extra.
+- **R46** The walk-forward estimate of a bill is what the cost model (R20–R22) would have produced for that bill's own days and HDD, fitted only on the bills that ended before the bill started, and shown at the bill's own price level (R9). A bill with no earlier bill has none, and so has a bill whose own amount is not real (R20).
 
 ### Failures
 - **R27** If the forecast service fails, the add-on must use normal values for the forecast days. If the historical service fails, it must use the last data it got. In both cases the status must be `degraded` with the reason (for example `forecast_unavailable`).
@@ -185,7 +189,10 @@ A household learns the heating cost of a billing cycle only when the bill arrive
 - **AC47** (R37) Given 31 stored projections for 1–31 Dec, with 2,400.00 on day 7, 2,300.00 on day 16 and 2,210.00 on day 31, when the user adds a bill 1–31 Dec, 2,200.00, then the page shows a chart with the projections and a flat line at 2,200.00, and a table with errors +9.1%, +4.5% and +0.5%. The central sensor's `last_bill_error_pct` is 0.5.
 - **AC48** (R37) Given the AC47 projections and a bill 1 Dec – 10 Jan marked estimated, then the page shows the mark "estimated" and both date ranges.
 - **AC59** (R37, R44) Given the AC47 projections and a bill 1–31 Dec, 1,800.00, estimated, with actual amount 2,200.00, then the errors are +9.1%, +4.5% and +0.5%, and `last_bill_error_pct` is 0.5.
-- **AC61** (R45) Given the AC47 projections and the bill 1–31 Dec, 2,200.00, not estimated, when the user hovers over or taps its amount on the bill list, then the page shows the add-on estimate 2,210.00 of 31 Dec and +0.5%. An estimated bill without an actual amount, and a bill with no stored projections, show nothing extra.
+- **AC61** (R45) Given the AC47 projections and the bill 1–31 Dec, 2,200.00, not estimated, when the user hovers over or taps its amount on the bill list, then the page shows the add-on estimate 2,210.00 of 31 Dec and +0.5%. An estimated bill without an actual amount shows nothing extra.
+- **AC62** (R46) Given bills B1 1–30 Nov / HDD 300 / 1,350.00, B2 1–31 Dec / HDD 500 / 2,155.00 and B3 1–31 Jan / HDD 400 / 1,600.00, all not estimated, and share 15%, then the walk-forward estimates are: B1 none; B2 2,121.75 and −1.5% (share model on B1); B3 1,755.00 and +9.7% (fit on B1 and B2).
+- **AC63** (R45) Given the AC47 projections and the bill 1–31 Dec that also has a walk-forward estimate, then the page shows the stored projection with its date, not the walk-forward estimate.
+- **AC64** (R46, R9) Given the AC62 bills and a price change of +10% from 1 Feb, after all of them, then B3's walk-forward estimate is still 1,755.00 and +9.7%.
 
 ### Failures
 - **AC35** (R27) Given the forecast service is unreachable, then forecast days use normal values and the status is `degraded` with the reason `forecast_unavailable`.
@@ -421,4 +428,6 @@ Commands run in `heating_cost_estimate/`: `npm run format:check` (pass), `npm ru
 - AC57, AC58 (R33, R34, R44): `test/csv.test.ts`, `test/server.test.ts` (old header imports, export adds the column): pass.
 - AC59 (R37, R44): `test/backtest.test.ts`: pass. Page: actual amount line and "Actual amount" legend, checked in a browser with sample data.
 - AC60 (R20, R44): `test/estimate.test.ts`: pass.
-- AC61 (R45): checked in a browser with sample data (hover title and tap toggle on the amount; none on an estimated bill without an actual). No automated UI test. On HA: not verified.
+- AC61 (R45): checked in a browser with sample data at 0.3.0 (hover title and tap toggle on the amount; none on an estimated bill without an actual). No automated UI test. On HA: not verified.
+- AC63 (R45): `hintFor` in `src/ui/views/bills.ts` takes the stored projection before the walk-forward estimate: read, not run (no stored projections in the preview). The test environment is `node` with no DOM, so there is no automated UI test. The 0.3.1 page was checked in a browser against the built output with 12 sample bills: every bill but the oldest carries the dotted underline, and a tap opens "Estimate from earlier bills: 1,323.14 RON (−4.8%)". On HA: not verified.
+- AC62, AC64 (R46, R9): `test/backtest.test.ts`: pass. The route is in `test/server.test.ts`.

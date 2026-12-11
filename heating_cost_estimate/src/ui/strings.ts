@@ -142,6 +142,10 @@ export const STRINGS = {
     estimateHint: (amount: string, date: string, error: string) =>
       `Add-on estimate: ${amount} on ${date} (${error})`,
     estimateHintToggle: 'Show what the add-on estimated for this bill',
+    /** R46: built from the earlier bills after the fact, so it carries no date. */
+    walkForwardHint: (amount: string, error: string) =>
+      `Estimate from earlier bills: ${amount} (${error})`,
+    walkForwardToggle: 'Show what the add-on would have estimated for this bill',
     yes: 'yes',
     no: 'no',
     actions: 'Actions',

@@ -4,8 +4,8 @@
  * records yesterday's thermostat targets (R35). A failed HA read falls back to the next source
  * of R11–R13, so the run still computes, stores and publishes.
  */
-import type { EstimateView } from '../shared/api.js';
-import { lastBillErrorPct, recordProjection } from '../core/backtest.js';
+import type { BillEstimate, EstimateView } from '../shared/api.js';
+import { lastBillErrorPct, recordProjection, walkForwardEstimates } from '../core/backtest.js';
 import { latestBill } from '../core/bills.js';
 import { currentCycle } from '../core/cycle.js';
 import {
@@ -79,6 +79,8 @@ function dailyMeansByDay(
 
 export class Calculator {
   private view: EstimateView | null = null;
+  /** The walk-forward estimate of each bill that has one (R46); empty before the first run. */
+  private billEstimates: BillEstimate[] = [];
   /** Set when a Home Assistant read of the current run failed and a fallback was used. */
   private haReadFailed = false;
   /** Log lines already written; the same plausibility line is not repeated every run. */
@@ -89,6 +91,11 @@ export class Calculator {
   /** The last computed estimate, or null before the first run. */
   get lastView(): EstimateView | null {
     return this.view;
+  }
+
+  /** The walk-forward estimates of the last run (R46); empty before the first one. */
+  get lastBillEstimates(): readonly BillEstimate[] {
+    return this.billEstimates;
   }
 
   private logOnce = (message: string): void => {
@@ -169,7 +176,8 @@ export class Calculator {
       },
       this.logOnce,
     );
-    const { view, cycle } = result;
+    const { view, cycle, billFits } = result;
+    this.billEstimates = walkForwardEstimates(billFits, data.settings.nonHeatingSharePct);
     if (view.available && cycle !== null) {
       const projection = {
         date: today,

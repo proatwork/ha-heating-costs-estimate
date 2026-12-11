@@ -13,6 +13,16 @@ export interface ModelBill {
   estimated: boolean;
 }
 
+/**
+ * One bill as the walk-forward estimate sees it (R46): a model bill that also knows which bill it
+ * is, when it started and what it said before prices were converted (R9).
+ */
+export interface WalkForwardBill extends ModelBill {
+  id: IsoDate;
+  start: IsoDate;
+  nominalAmount: number;
+}
+
 export interface CostModel {
   kind: ModelKind;
   basePerDay: number;

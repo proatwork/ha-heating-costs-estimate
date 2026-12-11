@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.1
+
+- The bill list now has an estimate for bills from before you installed the add-on. Hover over or tap an amount to see what the model would have said for that period, using only the bills that ended before it started. Your oldest bill has nothing before it, so it still shows nothing.
+
 ## 0.3.0
 
 - An estimated bill can now hold the **actual amount**, once you know what the period really cost. The cost model then learns from that bill at the actual amount, and the back-test compares with it. The billed amount stays as it was.

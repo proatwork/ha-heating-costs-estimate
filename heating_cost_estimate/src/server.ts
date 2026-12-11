@@ -8,6 +8,7 @@ import { extname, resolve, sep } from 'node:path';
 import {
   API,
   type BacktestView,
+  type BillEstimate,
   type EntitiesResponse,
   type ErrorResponse,
   type EstimateView,
@@ -86,6 +87,7 @@ export interface ServerOptions {
   state: () => StateResponse;
   entities: () => Promise<EntitiesResponse>;
   backtests: () => BacktestView[];
+  billEstimates: () => readonly BillEstimate[];
   exportCsv: () => string;
   /** public/ of the add-on: index.html and the other page files. */
   publicDir: string;
@@ -316,6 +318,9 @@ export function createHttpServer(options: ServerOptions): Server {
         result.ok ? { ok: true, value: options.state() } : result,
         HTTP.ok,
       );
+    }
+    if (path === API.billEstimates && method === 'GET') {
+      return sendJson(response, HTTP.ok, options.billEstimates());
     }
     if (path === API.backtests && method === 'GET') {
       return sendJson(response, HTTP.ok, options.backtests());

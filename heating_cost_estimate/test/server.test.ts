@@ -54,6 +54,9 @@ afterEach(async () => {
   await rm(dir, { recursive: true, force: true });
 });
 
+/** R46: what the calculator would hand the server after a run. */
+const BILL_ESTIMATES = [{ id: '2026-11-01', value: 1755, errorPct: 9.7, model: 'fit' as const }];
+
 async function start(allowedAddresses: string[] = ['127.0.0.1'], host?: string): Promise<string> {
   const actions = new Actions({
     store,
@@ -73,6 +76,7 @@ async function start(allowedAddresses: string[] = ['127.0.0.1'], host?: string):
       }),
     entities: async () => ({ sensors: [], climates: [] }),
     backtests: () => backtests(store.data.bills, store.data.projections),
+    billEstimates: () => BILL_ESTIMATES,
     exportCsv: () => exportBillsCsv(store.data.bills),
     publicDir: join(dir, 'public'),
     webDir: join(dir, 'web'),
@@ -347,6 +351,13 @@ describe('price changes, CSV and back-tests (R8, R33, R34, R37)', () => {
     expect(await exported.text()).toBe(
       'start,end,amount,estimated,actual_amount\n2026-11-01,2026-11-30,100,no,\n2026-12-01,2026-12-31,200.5,yes,\n',
     );
+  });
+
+  it('R46: serves the walk-forward estimates', async () => {
+    const base = await start();
+    const response = await fetch(`${base}/api/bill-estimates`);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual(BILL_ESTIMATES);
   });
 
   it('serves the back-tests', async () => {

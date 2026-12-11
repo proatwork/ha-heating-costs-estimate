@@ -1,9 +1,11 @@
 /** Projection history (R36) and back-tests against bills (R37). */
-import type { BacktestRow, BacktestView, Projection } from '../shared/api.js';
+import type { BacktestRow, BacktestView, BillEstimate, Projection } from '../shared/api.js';
 import { addDays, compareDates, daysInclusive, maxDate, minDate, rangesOverlap } from './dates.js';
 import { realAmount } from './bills.js';
+import { COST_DECIMALS } from './estimate.js';
 import { roundTo } from './math.js';
-import type { Bill } from './types.js';
+import { buildModel, periodCost, type WalkForwardBill } from './model.js';
+import type { Bill, IsoDate } from './types.js';
 
 /** Day of the cycle of the first back-test row (R37). */
 export const BACKTEST_FIRST_DAY = 7;
@@ -111,4 +113,33 @@ export function lastBillErrorPct(
   if (newest === undefined) return null;
   const latest = newest.projections[newest.projections.length - 1];
   return latest === undefined ? null : errorPct(latest.value, realAmount(newest.bill));
+}
+
+/**
+ * For every bill with a real amount (R20), the cost the model would have given that bill's own
+ * days and HDD when fitted only on the bills that ended before it started (R46). A bill with no
+ * earlier bill is left out, and so is one the earlier bills cannot build a model from.
+ */
+export function walkForwardEstimates(
+  bills: readonly WalkForwardBill[],
+  nonHeatingSharePct: number,
+): BillEstimate[] {
+  const estimates: BillEstimate[] = [];
+  for (const bill of bills) {
+    if (bill.estimated) continue;
+    const earlier = bills.filter((other) => other.end < bill.start);
+    if (earlier.length === 0) continue;
+    const model = buildModel([...earlier], nonHeatingSharePct);
+    if (model === null) continue;
+    const predicted = periodCost(model, bill.days, bill.hdd);
+    // The fit lives at current prices, so bring the shown cost back to the bill's own level (R9).
+    const toOwnPrice = bill.amount === 0 ? 1 : bill.nominalAmount / bill.amount;
+    estimates.push({
+      id: bill.id,
+      value: roundTo(predicted * toOwnPrice, COST_DECIMALS),
+      errorPct: errorPct(predicted, bill.amount),
+      model: model.kind,
+    });
+  }
+  return estimates;
 }

@@ -1,6 +1,7 @@
 /**
  * Contract shared by the backend (src/core, src/io, src/server.ts), the web UI (src/ui) and the
- * documentation (DOCS.md). Frozen after T1: lanes read it and never change it.
+ * documentation (DOCS.md). Frozen while the build lanes ran (T1). A change here must carry the
+ * backend, the web UI and DOCS.md with it.
  *
  * Units: every temperature in this contract is in °C. The web UI converts to the HA unit system
  * for display and input with src/shared/units.ts. Amounts are in the HA currency.
@@ -230,6 +231,19 @@ export interface BacktestView {
   rangesDiffer: boolean;
 }
 
+/**
+ * What the add-on would have estimated for a past bill, fitted only on the bills that ended
+ * before it started (R46). Shown when the bill has no stored projection of its own (R45).
+ */
+export interface BillEstimate {
+  /** The bill's ID, which is its start date. */
+  id: IsoDate;
+  /** At the bill's own price level (R9). */
+  value: number;
+  errorPct: number;
+  model: ModelKind;
+}
+
 // ---------------------------------------------------------------------------------------------
 // HTTP API. Paths are relative to the ingress base path: the web UI calls them without a leading
 // slash (e.g. fetch('api/state')), so they work under X-Ingress-Path.
@@ -258,6 +272,8 @@ export const API = {
   override: 'api/override',
   /** GET → BacktestView[], newest bill first */
   backtests: 'api/backtests',
+  /** GET → BillEstimate[], one per bill that has one (R46) */
+  billEstimates: 'api/bill-estimates',
 } as const;
 
 export type UnitSystem = 'metric' | 'imperial';

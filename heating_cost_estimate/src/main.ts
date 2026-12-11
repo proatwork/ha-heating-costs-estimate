@@ -124,6 +124,7 @@ export async function main(): Promise<void> {
       }),
     entities: () => ha.entities(),
     backtests: () => backtests(opened.data.bills, opened.data.projections),
+    billEstimates: () => calculator?.lastBillEstimates ?? [],
     exportCsv: () => exportBillsCsv(opened.data.bills),
     publicDir: fileURLToPath(new URL('../public', import.meta.url)),
     webDir: fileURLToPath(new URL('./web', import.meta.url)),

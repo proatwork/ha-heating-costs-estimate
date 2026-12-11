@@ -22,7 +22,7 @@ import {
 import { degreeDays } from './hdd.js';
 import { futureIndoorValue, pastIndoorValue, scheduleMean } from './indoor.js';
 import { roundTo } from './math.js';
-import { buildModel, periodCost, type ModelBill } from './model.js';
+import { buildModel, periodCost, type WalkForwardBill } from './model.js';
 import { mildColdShifts, normalFor, normalsYears, type DailySeries } from './normals.js';
 import { outdoorDayMean } from './outdoor.js';
 import { amountAtCurrentPrice } from './prices.js';
@@ -82,6 +82,11 @@ export interface EstimateResult {
   view: EstimateView;
   /** null with no bills. */
   cycle: Cycle | null;
+  /**
+   * Every bill with the days, HDD and amounts the model saw (R46). The walk-forward estimates are
+   * built from these by src/core/backtest.ts, which cannot be imported here.
+   */
+  billFits: WalkForwardBill[];
 }
 
 interface DayValues {
@@ -192,7 +197,7 @@ class DayResolver {
 }
 
 function unavailable(reason: UnavailableReason, lastCalculated: string, cycle: Cycle | null) {
-  return { view: { available: false as const, reason, lastCalculated }, cycle };
+  return { view: { available: false as const, reason, lastCalculated }, cycle, billFits: [] };
 }
 
 function degradedReason(
@@ -224,22 +229,26 @@ export function computeEstimate(input: EstimateInput, log: LogFn): EstimateResul
 
   try {
     // Bills: HDD over each bill's own days, prices converted first (R9).
-    const modelBills: ModelBill[] = input.bills.map((bill) => {
+    const billFits: WalkForwardBill[] = input.bills.map((bill) => {
       let billHdd = 0;
       for (const date of eachDay(bill.start, bill.end)) {
         const day = resolver.day(date);
         billHdd += hdd(day.indoorC, day.outdoorC);
       }
+      // An estimated bill with an actual amount counts as real, at that amount (R20).
+      const nominalAmount = realAmount(bill);
       return {
+        id: bill.id,
+        start: bill.start,
         end: bill.end,
         days: daysInclusive(bill.start, bill.end),
         hdd: billHdd,
-        // An estimated bill with an actual amount counts as real (R20).
-        amount: amountAtCurrentPrice({ ...bill, amount: realAmount(bill) }, input.priceChanges),
+        amount: amountAtCurrentPrice({ ...bill, amount: nominalAmount }, input.priceChanges),
+        nominalAmount,
         estimated: !hasRealAmount(bill),
       };
     });
-    const model = buildModel(modelBills, settings.nonHeatingSharePct);
+    const model = buildModel(billFits, settings.nonHeatingSharePct);
     if (model === null) return unavailable('no_bills', lastCalculated, cycle);
 
     const cycleDays = eachDay(cycle.start, cycle.end).map((date) => resolver.day(date));
@@ -284,6 +293,7 @@ export function computeEstimate(input: EstimateInput, log: LogFn): EstimateResul
 
     return {
       cycle,
+      billFits,
       view: {
         available: true,
         central,

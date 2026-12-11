@@ -2,8 +2,15 @@
  * Bills view: bills (R5, R6, R7), price changes (R8), cycle end override (R17),
  * CSV import and export (R33, R34).
  */
-import { API, hasRealAmount, SETTINGS_LIMITS } from '../../shared/api.js';
-import type { BacktestView, Bill, BillInput, IsoDate, StateResponse } from '../../shared/api.js';
+import { API, hasRealAmount, realAmount, SETTINGS_LIMITS } from '../../shared/api.js';
+import type {
+  BacktestView,
+  Bill,
+  BillEstimate,
+  BillInput,
+  IsoDate,
+  StateResponse,
+} from '../../shared/api.js';
 import type { ApiResult } from '../api-client.js';
 import { api } from '../api-client.js';
 import { button, h } from '../dom.js';
@@ -132,48 +139,96 @@ function billForm(
   return form;
 }
 
+interface Hint {
+  text: string;
+  toggleLabel: string;
+}
+
 /**
- * R45: on each bill with a real amount, the add-on's last stored projection for that cycle and
- * its error, shown on hover and on a tap. The cell that holds the real amount gets the hint: the
- * amount of a bill that is not estimated, or the actual amount of an estimated one. Bills without
- * stored projections (older than the add-on, or a gap) get none. A failed request changes nothing.
+ * What the add-on makes of a bill's period (R45): the last projection it stored while that cycle
+ * ran, else the walk-forward estimate built from the earlier bills (R46). A bill with neither
+ * — the oldest one, or a bill the add-on has nothing to go on for — gets null.
+ */
+function hintFor(
+  bill: Bill,
+  view: BacktestView | undefined,
+  estimate: BillEstimate | undefined,
+  currency: string,
+): Hint | null {
+  const last = view?.projections[view.projections.length - 1];
+  if (last !== undefined) {
+    const real = realAmount(bill);
+    return {
+      text: T.estimateHint(
+        formatAmount(last.value, currency),
+        formatDate(last.date),
+        formatErrorPct(((last.value - real) / real) * 100),
+      ),
+      toggleLabel: T.estimateHintToggle,
+    };
+  }
+  if (estimate !== undefined) {
+    return {
+      text: T.walkForwardHint(
+        formatAmount(estimate.value, currency),
+        formatErrorPct(estimate.errorPct),
+      ),
+      toggleLabel: T.walkForwardToggle,
+    };
+  }
+  return null;
+}
+
+/**
+ * R45: on each bill with a real amount, what the add-on made of that period and its error, shown
+ * on hover and on a tap. The cell that holds the real amount gets the hint: the amount of a bill
+ * that is not estimated, or the actual amount of an estimated one. A failed request changes
+ * nothing, so the list still shows its amounts.
  */
 async function addEstimateHints(
   table: HTMLTableElement,
   bills: readonly Bill[],
   currency: string,
 ): Promise<void> {
-  const result = await api.getBacktests();
-  if (!result.ok) return;
-  const byBill = new Map<IsoDate, BacktestView>(result.data.map((view) => [view.bill.id, view]));
+  const [backtests, estimates] = await Promise.all([api.getBacktests(), api.getBillEstimates()]);
+  const views = new Map<IsoDate, BacktestView>(
+    backtests.ok ? backtests.data.map((view) => [view.bill.id, view]) : [],
+  );
+  const walkForward = new Map<IsoDate, BillEstimate>(
+    estimates.ok ? estimates.data.map((estimate) => [estimate.id, estimate]) : [],
+  );
   for (const bill of bills) {
     if (!hasRealAmount(bill)) continue;
-    const view = byBill.get(bill.id);
-    const last = view?.projections[view.projections.length - 1];
-    if (last === undefined) continue;
-    const real = bill.actualAmount ?? bill.amount;
-    const text = T.estimateHint(
-      formatAmount(last.value, currency),
-      formatDate(last.date),
-      formatErrorPct(((last.value - real) / real) * 100),
-    );
+    const hint = hintFor(bill, views.get(bill.id), walkForward.get(bill.id), currency);
+    if (hint === null) continue;
     const cell = table.querySelector<HTMLTableCellElement>(`td[data-bill="${bill.id}"]`);
     if (cell === null) continue;
-    const detail = h('div', { class: 'estimate-hint muted', hidden: true }, [text]); // strings-ok
+    const detail = h('div', { class: 'estimate-hint muted', hidden: true }, [hint.text]); // strings-ok
     const toggle = h(
       'button',
       {
         type: 'button',
         class: 'estimate-toggle',
-        title: text,
-        'aria-label': `${cell.textContent ?? ''} – ${T.estimateHintToggle}`,
+        title: hint.text,
+        'aria-label': `${cell.textContent ?? ''} – ${hint.toggleLabel}`,
         'aria-expanded': 'false',
       },
       [cell.textContent ?? ''],
     );
+    // R45: focus opens the hint, a tap pins it open so it survives the focus a tap also gives.
+    let pinned = false;
+    const show = (shown: boolean): void => {
+      detail.hidden = !shown;
+      toggle.setAttribute('aria-expanded', String(shown));
+    };
+    toggle.addEventListener('focus', () => show(true));
+    toggle.addEventListener('blur', () => {
+      pinned = false;
+      show(false);
+    });
     toggle.addEventListener('click', () => {
-      detail.hidden = !detail.hidden;
-      toggle.setAttribute('aria-expanded', String(!detail.hidden));
+      pinned = !pinned;
+      show(pinned);
     });
     cell.replaceChildren(toggle, detail);
   }
